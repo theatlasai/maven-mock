@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Export IIF scope — Atlas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<style>
+  /* Single-theme on purpose: this is a mockup of a light-mode product surface, and a dark
+     variant would misrepresent what ships. Every colour is painted explicitly so the page
+     holds on either host ground. */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    /* The product's own ramp — mirrors maven-frontend's Tailwind usage and the
+       existing maven-mock files, so the frames read as the real thing. */
+    --indigo-50:#eef2ff; --indigo-200:#c7d2fe; --indigo-600:#4f46e5; --indigo-700:#4338ca;
+    --slate-50:#f8fafc;  --slate-100:#f1f5f9; --slate-200:#e2e8f0; --slate-300:#cbd5e1;
+    --slate-400:#94a3b8; --slate-500:#64748b; --slate-600:#475569; --slate-700:#334155;
+    --slate-900:#0f172a;
+    --blue-50:#eff6ff;   --blue-200:#bfdbfe; --blue-600:#2563eb;  --blue-700:#1d4ed8;
+    --amber-50:#fffbeb;  --amber-200:#fde68a; --amber-600:#d97706; --amber-700:#b45309;
+    --red-50:#fef2f2;    --red-600:#dc2626;
+
+    /* The page's own chrome: a neutral biased toward the accent, darker than the
+       product ground so the white frames sit on top of it rather than in it. */
+    --page:#e9ebf2; --page-ink:#1a1d2b; --page-muted:#5c6378; --page-rule:#d4d8e4;
+
+    --ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --doc: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--page-ink);
+    font-family: var(--doc);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 48px 24px 88px; }
+
+  /* ── page chrome ───────────────────────────────────────────────── */
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px; font-weight: 500;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--indigo-600);
+    margin: 0;
+  }
+  h1 {
+    margin: 10px 0 0; font-size: clamp(28px, 4vw, 38px); font-weight: 700;
+    letter-spacing: -.022em; text-wrap: balance; color: var(--page-ink);
+  }
+  .lede { margin: 12px 0 0; max-width: 64ch; color: var(--page-muted); }
+
+  .frames { display: flex; flex-direction: column; gap: 52px; margin-top: 52px; }
+  .step { display: flex; flex-direction: column; gap: 14px; }
+  .step-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  /* The marker numbers a real sequence — the three states of one flow, in order. */
+  .step-n {
+    font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--indigo-600);
+    border: 1px solid var(--indigo-200); background: #fff;
+    border-radius: 999px; padding: 2px 9px; flex: none;
+  }
+  .step-title { font-size: 17px; font-weight: 600; letter-spacing: -.012em; }
+  .step-note { font-size: 13.5px; color: var(--page-muted); max-width: 64ch; margin: 0; }
+
+  .cols { display: grid; grid-template-columns: minmax(0,1fr) 268px; gap: 28px; align-items: start; }
+  @media (max-width: 900px) { .cols { grid-template-columns: minmax(0,1fr); } }
+
+  .notes { display: flex; flex-direction: column; gap: 16px; }
+  .note {
+    border-left: 2px solid var(--page-rule); padding-left: 14px;
+    font-size: 13px; line-height: 1.5; color: var(--page-muted);
+  }
+  .note b { display: block; color: var(--page-ink); font-weight: 600; margin-bottom: 2px; }
+  .note code { font-family: var(--mono); font-size: 11.5px; color: var(--page-ink); }
+
+  /* ── everything below renders as the product ───────────────────── */
+  .app { font-family: var(--ui); color: var(--slate-900); }
+  .card {
+    background: #fff; border: 1px solid rgb(226 232 240 / .9);
+    border-radius: 12px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05);
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+    border-bottom: 1px solid var(--slate-100); padding: 12px 16px;
+  }
+  .card-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .card-head p { margin: 0; font-size: 12px; color: var(--slate-500); }
+  .spacer { flex: 1 1 auto; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; border-radius: 8px;
+    border: 1px solid transparent; padding: 6px 12px;
+    font: 600 12px var(--ui); cursor: pointer; transition: background-color .12s, color .12s;
+  }
+  .btn:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: 2px; }
+  .btn-on    { border-color: var(--indigo-200); background: var(--indigo-50); color: var(--indigo-600); }
+  .btn-on:hover { background: #e0e7ff; }
+  .btn-solid { border-color: var(--indigo-600); background: var(--indigo-600); color: #fff; }
+  .btn-solid:hover { background: var(--indigo-700); }
+  .btn-solid[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn-plain { border-color: var(--slate-200); background: #fff; color: var(--slate-700); }
+  .btn-plain:hover { background: var(--slate-50); }
+  .btn-ghost { border-color: var(--indigo-200); background: #fff; color: var(--indigo-600); }
+  .btn-ghost:hover { background: var(--indigo-50); }
+
+  .run {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    padding: 12px 16px; border-top: 1px solid var(--slate-100);
+  }
+  .run.first { border-top: 0; }
+  .run .when { flex: 0 0 auto; }
+  /* The receipt takes the slack, so the actions and the disclosure stay right-aligned
+     without a margin trick that would break when the row wraps. */
+  .run .receipt { flex: 1 1 220px; min-width: 0; }
+  .run .actions { display: flex; gap: 8px; }
+  .run .twisty, .run .twisty-gap { flex: 0 0 auto; }
+
+  /* The disclosure. A row that can say more says so; one that cannot keeps the column
+     empty rather than showing a control that does nothing. */
+  .twisty {
+    width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
+    border: 0; background: none; cursor: pointer; color: var(--slate-400);
+    border-radius: 4px; padding: 0;
+  }
+  .twisty:hover { color: var(--slate-600); background: var(--slate-100); }
+  .twisty:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: 1px; }
+  .twisty svg { transition: transform .15s ease; }
+  .twisty[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .twisty-gap { width: 20px; }
+
+  .pill {
+    border-radius: 6px; padding: 2px 6px; font-size: 10.5px; font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  .pill-iif { background: var(--indigo-50); color: var(--indigo-600); }
+  .pill-csv { background: var(--slate-100); color: var(--slate-500); }
+
+  .when { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .when b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .when span { font-size: 12px; color: var(--slate-500); }
+
+  .receipt { font-size: 12px; color: var(--slate-500); font-variant-numeric: tabular-nums; }
+  .receipt .scope { color: var(--slate-700); font-weight: 600; }
+  .receipt a { color: var(--indigo-600); font-weight: 600; text-decoration: none; }
+  .receipt a:hover { text-decoration: underline; }
+
+  /* ── the details panel ─────────────────────────────────────────── */
+  .details {
+    border-top: 1px solid var(--slate-100);
+    background: rgb(248 250 252 / .7);
+    padding: 14px 16px 16px;
+  }
+  .details[hidden] { display: none; }
+  .details-title {
+    font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--slate-500); margin: 0 0 10px;
+  }
+  .dl { display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 9px 16px; }
+  @media (max-width: 640px) { .dl { grid-template-columns: minmax(0,1fr); gap: 3px; } }
+  .dt {
+    font-size: 11.5px; font-weight: 600; color: var(--slate-500);
+    padding-top: 1px;
+  }
+  .dd { font-size: 12.5px; color: var(--slate-700); min-width: 0; }
+  .dd .sub { color: var(--slate-500); }
+
+  .lines { display: flex; flex-direction: column; gap: 3px; }
+  .line {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .line .n { color: var(--slate-500); white-space: nowrap; }
+  .line.out { color: var(--slate-500); }
+  .line .mask { color: var(--slate-400); font-size: 11.5px; }
+
+  .chip {
+    display: inline-block; border-radius: 5px; padding: 1px 6px;
+    font-size: 11px; font-weight: 600;
+  }
+  .chip-out { background: var(--slate-100); color: var(--slate-600); }
+  .chip-cross { background: var(--amber-50); color: var(--amber-700); border: 1px solid var(--amber-200); }
+
+  .filename { font-family: var(--mono); font-size: 11.5px; color: var(--slate-600); word-break: break-all; }
+
+  /* ── the dialog ────────────────────────────────────────────────── */
+  .backdrop {
+    background: rgb(15 23 42 / .40); border-radius: 12px;
+    padding: 36px 20px; display: flex; justify-content: center;
+  }
+  .dialog {
+    width: 100%; max-width: 560px; background: #fff; border-radius: 12px;
+    box-shadow: 0 20px 25px -5px rgb(0 0 0 / .18), 0 8px 10px -6px rgb(0 0 0 / .12);
+  }
+  .dlg-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    border-bottom: 1px solid var(--slate-100); padding: 16px 20px;
+  }
+  .dlg-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .dlg-head p { margin: 2px 0 0; font-size: 12.5px; color: var(--slate-500); }
+  .x {
+    border: 0; background: none; font-size: 20px; line-height: 1;
+    color: var(--slate-400); cursor: pointer; padding: 0 2px;
+  }
+  .x:hover { color: var(--slate-500); }
+
+  .dlg-body { display: flex; flex-direction: column; gap: 18px; padding: 18px 20px; }
+
+  .field-label {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    font-size: 12px; font-weight: 700; letter-spacing: .03em;
+    text-transform: uppercase; color: var(--slate-500); margin-bottom: 8px;
+  }
+  .field-label .hint { font-size: 11.5px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+  .accounts { display: flex; flex-direction: column; border: 1px solid var(--slate-200); border-radius: 8px; }
+  .acct {
+    display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 10px;
+    padding: 9px 12px; border-top: 1px solid var(--slate-100); cursor: pointer;
+  }
+  .acct:first-child { border-top: 0; }
+  .acct:hover { background: var(--slate-50); }
+  .acct input { width: 14px; height: 14px; accent-color: var(--indigo-600); cursor: pointer; margin: 0; }
+  .acct-name { font-size: 13px; font-weight: 600; min-width: 0; }
+  .acct-sub { font-size: 11.5px; color: var(--slate-500); font-variant-numeric: tabular-nums; font-weight: 400; }
+  .acct-count { font-size: 12px; color: var(--slate-500); font-variant-numeric: tabular-nums; }
+  .acct.off .acct-name, .acct.off .acct-sub, .acct.off .acct-count { color: var(--slate-400); }
+  .acct.off .acct-name { text-decoration: line-through; text-decoration-color: var(--slate-300); }
+
+  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dates input {
+    width: 100%; font: 500 13px var(--ui); color: var(--slate-900);
+    border: 1px solid var(--slate-200); border-radius: 8px; padding: 7px 10px; background: #fff;
+  }
+  .dates input:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: -1px; border-color: transparent; }
+  .link {
+    border: 0; background: none; padding: 0; font: 600 11.5px var(--ui);
+    color: var(--indigo-600); cursor: pointer;
+  }
+  .link:hover { text-decoration: underline; }
+
+  .preview {
+    border: 1px solid var(--blue-200); background: var(--blue-50);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .preview.empty { border-color: var(--slate-200); background: var(--slate-50); }
+  .figs { display: flex; flex-wrap: wrap; gap: 22px; }
+  .fig { display: flex; flex-direction: column; gap: 1px; }
+  .fig b { font-size: 19px; font-weight: 700; color: var(--blue-700); font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .fig span { font-size: 11.5px; color: var(--blue-600); }
+  .preview.empty .fig b, .preview.empty .fig span { color: var(--slate-500); }
+
+  .disclose {
+    border: 1px solid var(--amber-200); background: var(--amber-50);
+    border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: var(--amber-700);
+  }
+  .disclose ul { margin: 6px 0 0; padding-left: 18px; }
+  .disclose li { font-variant-numeric: tabular-nums; }
+
+  .dlg-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    border-top: 1px solid var(--slate-100); padding: 14px 20px;
+  }
+  .dlg-foot .left { margin-right: auto; font-size: 12px; color: var(--slate-500); }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Mockup · bookkeeping project exports</p>
+    <h1>Choosing what an IIF export covers</h1>
+    <p class="lede">
+      Today <b>Export IIF</b> starts a run on click and always covers the whole project. This adds
+      a step before it — leave out the capital accounts the client books themselves, limit it to a
+      date range, see what the file will hold — and a record after it, so months later the row can
+      still say exactly what was sent.
+      <b>The dialog is live:</b> untick <b>Payroll Account</b> and watch the transfers that cross
+      it appear, in the preview and in the details panel below.
+    </p>
+  </header>
+
+  <div class="frames">
+
+    <!-- ── 1 ──────────────────────────────────────────────────────── -->
+    <section class="step">
+      <div class="step-head">
+        <span class="step-n">1</span>
+        <span class="step-title">The Exports section, unchanged</span>
+      </div>
+      <p class="step-note">
+        Same card, same two buttons, same run rows. The only difference is that Export IIF opens a
+        dialog instead of starting the run. Export CSV is untouched.
+      </p>
+      <div class="app card">
+        <div class="card-head">
+          <h2>Exports</h2>
+          <p>Posted transactions as CSV (one per account) or as QuickBooks Desktop files</p>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-on">Export CSV</button>
+          <button type="button" class="btn btn-on">Export IIF</button>
+        </div>
+          <div class="run first">
+            <span class="pill pill-iif">iif</span>
+            <span class="when"><b>Dec 2, 2026 · 09:14</b><span>Priya Raman</span></span>
+            <span class="receipt">512 transactions</span>
+            <span class="actions">
+              <button type="button" class="btn btn-ghost">Master data</button>
+              <button type="button" class="btn btn-ghost">Transactions</button>
+            </span>
+            <span class="twisty-gap"></span>
+          </div>
+          <div class="run">
+            <span class="pill pill-csv">csv</span>
+            <span class="when"><b>Nov 28, 2026 · 16:02</b><span>Priya Raman</span></span>
+            <span class="receipt">4 accounts · 1,186 transactions</span>
+            <span class="actions">
+              <button type="button" class="btn btn-ghost">Download</button>
+            </span>
+            <span class="twisty-gap"></span>
+          </div>
+      </div>
+    </section>
+
+    <!-- ── 2 ──────────────────────────────────────────────────────── -->
+    <section class="step">
+      <div class="step-head">
+        <span class="step-n">2</span>
+        <span class="step-title">The dialog</span>
+      </div>
+      <p class="step-note">
+        Accounts come from the project — all included by default. Dates default to the project
+        period. The figures under them are the preflight: what this scope actually produces.
+      </p>
+      <div class="cols">
+        <div class="app backdrop">
+          <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+            <div class="dlg-head">
+              <div>
+                <h2 id="dlg-title">Export to QuickBooks Desktop (IIF)</h2>
+                <p>Choose what this export covers</p>
+              </div>
+              <button type="button" class="x" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="dlg-body">
+              <div>
+                <div class="field-label">
+                  <span>Accounts</span>
+                  <span class="hint" id="acct-hint">All 4 included</span>
+                </div>
+                <div class="accounts" id="accounts"></div>
+              </div>
+
+              <div>
+                <div class="field-label">
+                  <span>Dates</span>
+                  <button type="button" class="link" id="reset-dates">Reset to project period</button>
+                </div>
+                <div class="dates">
+                  <label class="sr" for="from">From</label>
+                  <input type="date" id="from" value="2026-01-01" min="2026-01-01" max="2026-03-31">
+                  <label class="sr" for="to">To</label>
+                  <input type="date" id="to" value="2026-03-31" min="2026-01-01" max="2026-03-31">
+                </div>
+              </div>
+
+              <div class="preview" id="preview" aria-live="polite">
+                <div class="figs" id="figs"></div>
+              </div>
+
+              <div class="disclose" id="disclose" hidden></div>
+            </div>
+
+            <div class="dlg-foot">
+              <span class="left" id="foot-note"></span>
+              <button type="button" class="btn btn-plain">Cancel</button>
+              <button type="button" class="btn btn-solid" id="go">Export IIF</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notes">
+          <div class="note">
+            <b>Transfers stay whole</b>
+            A transfer is one transaction touching two capital accounts. It is dropped only when
+            <em>every</em> account on it is left out — otherwise the account you kept would lose a
+            real movement and stop reconciling to its statement.
+          </div>
+          <div class="note">
+            <b>The count comes from the server</b>
+            <code>GET …/export-iif/preview</code> returns the figures. The straddling-transfer rule
+            lives in one place; a second copy in TypeScript is how the two would come to disagree.
+          </div>
+          <div class="note">
+            <b>Nothing in scope, nothing to run</b>
+            The button disables rather than starting a run that files an empty file and reports
+            success.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 3 ──────────────────────────────────────────────────────── -->
+    <section class="step">
+      <div class="step-head">
+        <span class="step-n">3</span>
+        <span class="step-title">Afterwards, the row can say exactly what it sent</span>
+      </div>
+      <p class="step-note">
+        The line on the row is the summary; the panel behind the arrow on the right is the record.
+        There is no per-transaction export tracking anywhere, so this is the only place that can
+        answer “which account did we leave out of the March file, and did the payroll transfers go
+        with it?”. <b>Open the second row</b> for a finished export with both filters applied — or
+        the first, which follows the dialog above.
+      </p>
+      <div class="cols">
+        <div class="app card">
+          <div class="card-head">
+            <h2>Exports</h2>
+            <span class="spacer"></span>
+            <button type="button" class="btn btn-on">Export CSV</button>
+            <button type="button" class="btn btn-on">Export IIF</button>
+          </div>
+
+          <div class="run first">
+            <span class="pill pill-iif">iif</span>
+            <span class="when"><b>Dec 9, 2026 · 11:48</b><span>Priya Raman</span></span>
+            <span class="receipt" id="new-receipt"></span>
+            <span class="actions">
+              <button type="button" class="btn btn-ghost">Master data</button>
+              <button type="button" class="btn btn-ghost">Transactions</button>
+            </span>
+            <button type="button" class="twisty" aria-expanded="false" aria-controls="details"
+                    aria-label="Details of this export" data-toggle="details">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M4 2.5 L8 6 L4 9.5" fill="none" stroke="currentColor"
+                      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="details" id="details" hidden>
+            <p class="details-title">What this export covered</p>
+            <div class="dl" id="dl"></div>
+          </div>
+
+          <!-- A finished export with both filters applied. Static: the same dataset as the
+               dialog above, scoped to Feb–Mar with the payroll account left out. -->
+          <div class="run">
+            <span class="pill pill-iif">iif</span>
+            <span class="when"><b>Dec 5, 2026 · 14:20</b><span>Daniel Okoro</span></span>
+            <span class="receipt">
+              <span class="scope">Feb 1 – Mar 31 · 1 account left out</span> · 308 transactions
+            </span>
+            <span class="actions">
+              <button type="button" class="btn btn-ghost">Master data</button>
+              <button type="button" class="btn btn-ghost">Transactions</button>
+            </span>
+            <button type="button" class="twisty" aria-expanded="false" aria-controls="details-feb"
+                    aria-label="Details of this export" data-toggle="details-feb">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M4 2.5 L8 6 L4 9.5" fill="none" stroke="currentColor"
+                      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="details" id="details-feb" hidden>
+            <p class="details-title">What this export covered</p>
+            <div class="dl">
+              <span class="dt">Dates</span>
+              <span class="dd">Feb 1 – Mar 31, 2026</span>
+              <span class="dt">Accounts</span>
+              <span class="dd">
+                <span class="lines">
+                  <span class="line"><span>Operating Account <span class="mask">••1379</span></span><span class="n">198 transactions</span></span>
+                  <span class="line"><span>Corporate Card <span class="mask">••5770</span></span><span class="n">53 transactions</span></span>
+                  <span class="line"><span>Reserve Account <span class="mask">••0593</span></span><span class="n">59 transactions</span></span>
+                </span>
+              </span>
+              <span class="dt">Left out</span>
+              <span class="dd">
+                <span class="lines">
+                  <span class="line out"><span>Payroll Account <span class="mask">••2891</span></span><span class="n">33 transactions not exported</span></span>
+                </span>
+              </span>
+              <span class="dt">Transfers</span>
+              <span class="dd">
+                <span class="chip chip-cross">4 transfers kept across a left-out account</span><br>
+                <span class="sub">4 transfers with Payroll Account. The left-out account still
+                  appears on their other line, so the account you kept still reconciles to its
+                  statement.</span>
+              </span>
+              <span class="dt">File</span>
+              <span class="dd"><span class="filename">project-25-iif-2026-12-05-142033.zip</span>
+                <span class="sub">· filed in the document library</span></span>
+            </div>
+          </div>
+
+          <div class="run">
+            <span class="pill pill-iif">iif</span>
+            <span class="when"><b>Dec 2, 2026 · 09:14</b><span>Priya Raman</span></span>
+            <span class="receipt"><span class="scope">Whole project</span> · 512 transactions</span>
+            <span class="actions">
+              <button type="button" class="btn btn-ghost">Master data</button>
+              <button type="button" class="btn btn-ghost">Transactions</button>
+            </span>
+            <button type="button" class="twisty" aria-expanded="false" aria-controls="details-old"
+                    aria-label="Details of this export" data-toggle="details-old">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M4 2.5 L8 6 L4 9.5" fill="none" stroke="currentColor"
+                      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="details" id="details-old" hidden>
+            <p class="details-title">What this export covered</p>
+            <div class="dl">
+              <span class="dt">Dates</span>
+              <span class="dd">Jan 1 – Mar 31, 2026 <span class="sub">· the whole project period</span></span>
+              <span class="dt">Accounts</span>
+              <span class="dd">
+                <span class="lines">
+                  <span class="line"><span>Operating Account <span class="mask">••1379</span></span><span class="n">290 transactions</span></span>
+                  <span class="line"><span>Payroll Account <span class="mask">••2891</span></span><span class="n">56 transactions</span></span>
+                  <span class="line"><span>Corporate Card <span class="mask">••5770</span></span><span class="n">80 transactions</span></span>
+                  <span class="line"><span>Reserve Account <span class="mask">••0593</span></span><span class="n">89 transactions</span></span>
+                </span>
+              </span>
+              <span class="dt">Left out</span>
+              <span class="dd"><span class="sub">Nothing — the whole project</span></span>
+              <span class="dt">File</span>
+              <span class="dd"><span class="filename">project-25-iif-2026-12-02-091412.zip</span>
+                <span class="sub">· filed in the document library</span></span>
+            </div>
+          </div>
+
+          <div class="run">
+            <span class="pill pill-csv">csv</span>
+            <span class="when"><b>Nov 28, 2026 · 16:02</b><span>Priya Raman</span></span>
+            <span class="receipt">4 accounts · 1,186 transactions</span>
+            <span class="actions">
+              <button type="button" class="btn btn-ghost">Download</button>
+            </span>
+            <span class="twisty-gap"></span>
+          </div>
+        </div>
+
+        <div class="notes">
+          <div class="note">
+            <b>Recorded, not recomputed</b>
+            The panel shows what the run <em>did</em>, read off the export row. Recomputing it from
+            the project would drift as the project changes, and this row is the only evidence of
+            what the client was given.
+          </div>
+          <div class="note">
+            <b>Where a duplicate gets settled</b>
+            When a client asks why a payroll transfer is in their file twice, the Transfers line is
+            the answer — it names the excluded account that still appears on the other side.
+          </div>
+          <div class="note">
+            <b>A CSV row has nothing to add</b>
+            No disclosure control where there is no detail, rather than one that opens on nothing.
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Invented, but shaped like a real project: one payroll account the client runs in their own
+  // QuickBooks, funded twice a month from operating. A bucket is a set of transactions touching
+  // the same account(s); a two-account bucket is a transfer, which is ONE transaction.
+  var ACCOUNTS = [
+    { id: "op",   name: "Operating Account", mask: "••1379", type: "Checking" },
+    { id: "pay",  name: "Payroll Account",   mask: "••2891", type: "Checking" },
+    { id: "card", name: "Corporate Card",    mask: "••5770", type: "Credit card" },
+    { id: "res",  name: "Reserve Account",   mask: "••0593", type: "Savings" }
+  ];
+  var MONTHS = ["2026-01", "2026-02", "2026-03"];
+  var BUCKETS = [
+    { on: ["op"],         n: [95, 96, 96] },
+    { on: ["pay"],        n: [17, 17, 16] },
+    { on: ["card"],       n: [26, 26, 26] },
+    { on: ["res"],        n: [29, 29, 29] },
+    { on: ["op", "pay"],  n: [2, 2, 2] },   // payroll funding, semi-monthly
+    { on: ["op", "res"],  n: [1, 1, 0] },
+    { on: ["op", "card"], n: [1, 0, 1] }
+  ];
+  var PERIOD = { from: "2026-01-01", to: "2026-03-31" };
+
+  var included = new Set(ACCOUNTS.map(function (a) { return a.id; }));
+
+  var el = {
+    accounts: document.getElementById("accounts"),
+    hint: document.getElementById("acct-hint"),
+    from: document.getElementById("from"),
+    to: document.getElementById("to"),
+    reset: document.getElementById("reset-dates"),
+    preview: document.getElementById("preview"),
+    figs: document.getElementById("figs"),
+    disclose: document.getElementById("disclose"),
+    go: document.getElementById("go"),
+    foot: document.getElementById("foot-note"),
+    receipt: document.getElementById("new-receipt"),
+    dl: document.getElementById("dl")
+  };
+
+  function account(id) {
+    for (var i = 0; i < ACCOUNTS.length; i++) if (ACCOUNTS[i].id === id) return ACCOUNTS[i];
+    return null;
+  }
+  function num(n) { return n.toLocaleString("en-US"); }
+  function plural(n, word) { return num(n) + " " + word + (n === 1 ? "" : "s"); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+  function day(iso) {
+    var p = iso.split("-");
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]))
+      .toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+
+  /** Which month columns fall inside the chosen window. Month granularity is enough to show the
+      window working; the real preview counts rows. */
+  function monthsInRange() {
+    var from = el.from.value || PERIOD.from, to = el.to.value || PERIOD.to;
+    var keep = [];
+    for (var i = 0; i < MONTHS.length; i++) {
+      if (MONTHS[i] + "-31" >= from && MONTHS[i] + "-01" <= to) keep.push(i);
+    }
+    return { months: keep, valid: from <= to };
+  }
+
+  function compute() {
+    var range = monthsInRange();
+    var kept = 0, straddling = 0, dropped = 0;
+    var crossed = {}, perAccount = {}, exportedPer = {};
+    ACCOUNTS.forEach(function (a) { perAccount[a.id] = 0; exportedPer[a.id] = 0; });
+
+    BUCKETS.forEach(function (bucket) {
+      var count = 0;
+      range.months.forEach(function (m) { count += bucket.n[m]; });
+      if (!count) return;
+      bucket.on.forEach(function (id) { perAccount[id] += count; });
+
+      if (!bucket.on.some(function (id) { return included.has(id); })) { dropped += count; return; }
+      kept += count;
+      bucket.on.forEach(function (id) { exportedPer[id] += count; });
+      var left = bucket.on.filter(function (id) { return !included.has(id); });
+      if (left.length) {
+        straddling += count;
+        left.forEach(function (id) { crossed[id] = (crossed[id] || 0) + count; });
+      }
+    });
+
+    return {
+      kept: kept, dropped: dropped, straddling: straddling, crossed: crossed,
+      perAccount: perAccount, exportedPer: exportedPer, valid: range.valid,
+      accounts: ACCOUNTS.filter(function (a) {
+        return included.has(a.id) && perAccount[a.id] > 0;
+      }).length,
+      wholePeriod: (el.from.value || PERIOD.from) === PERIOD.from &&
+                   (el.to.value || PERIOD.to) === PERIOD.to
+    };
+  }
+
+  function renderAccounts(state) {
+    ACCOUNTS.forEach(function (a) {
+      var row = document.getElementById("acct-" + a.id);
+      var on = included.has(a.id);
+      row.classList.toggle("off", !on);
+      row.querySelector("input").checked = on;
+      var n = state.perAccount[a.id];
+      row.querySelector(".acct-count").textContent = n ? plural(n, "transaction") : "none in range";
+    });
+    var out = ACCOUNTS.length - included.size;
+    el.hint.textContent = out === 0
+      ? "All " + ACCOUNTS.length + " included"
+      : plural(out, "account") + " left out";
+  }
+
+  function line(a, n, cls) {
+    return '<span class="line' + (cls ? " " + cls : "") + '">' +
+             "<span>" + esc(a.name) + ' <span class="mask">' + a.mask + "</span></span>" +
+             '<span class="n">' + n + "</span></span>";
+  }
+
+  function renderDetails(state) {
+    var rows = [];
+
+    rows.push('<span class="dt">Dates</span><span class="dd">' +
+      day(el.from.value) + " – " + day(el.to.value) + ", 2026" +
+      (state.wholePeriod ? ' <span class="sub">· the whole project period</span>' : "") +
+      "</span>");
+
+    var inAccounts = ACCOUNTS.filter(function (a) { return included.has(a.id); });
+    rows.push('<span class="dt">Accounts</span><span class="dd"><span class="lines">' +
+      inAccounts.map(function (a) {
+        var n = state.exportedPer[a.id];
+        return line(a, n ? plural(n, "transaction") : "none in range");
+      }).join("") + "</span></span>");
+
+    var outAccounts = ACCOUNTS.filter(function (a) { return !included.has(a.id); });
+    rows.push('<span class="dt">Left out</span><span class="dd">' +
+      (outAccounts.length
+        ? '<span class="lines">' + outAccounts.map(function (a) {
+            var n = state.perAccount[a.id] - state.exportedPer[a.id];
+            return line(a, n ? plural(n, "transaction") + " not exported" : "nothing in range", "out");
+          }).join("") + "</span>"
+        : '<span class="sub">Nothing — the whole project</span>') +
+      "</span>");
+
+    if (state.straddling) {
+      var names = Object.keys(state.crossed).map(function (id) {
+        return plural(state.crossed[id], "transfer") + " with " + account(id).name;
+      });
+      rows.push('<span class="dt">Transfers</span><span class="dd">' +
+        '<span class="chip chip-cross">' + plural(state.straddling, "transfer") +
+        " kept across a left-out account</span><br>" +
+        '<span class="sub">' + esc(names.join("; ")) +
+        ". The left-out account still appears on their other line, so the account you kept still " +
+        "reconciles to its statement.</span></span>");
+    }
+
+    rows.push('<span class="dt">File</span><span class="dd">' +
+      '<span class="filename">project-25-iif-2026-12-09-114812.zip</span> ' +
+      '<span class="sub">· filed in the document library</span></span>');
+
+    el.dl.innerHTML = rows.join("");
+  }
+
+  function render() {
+    var state = compute();
+    renderAccounts(state);
+
+    if (!state.valid || state.kept === 0) {
+      var why = !state.valid
+        ? "The start date is after the end date"
+        : "Nothing is posted in this project for what you chose";
+      el.preview.classList.add("empty");
+      el.figs.innerHTML = '<div class="fig"><b>' +
+        (state.valid ? "Nothing to export" : "—") + "</b><span>" + why + "</span></div>";
+      el.disclose.hidden = true;
+      el.go.disabled = true;
+      el.foot.textContent = "";
+      el.receipt.innerHTML = '<span class="scope">—</span>';
+      el.dl.innerHTML = '<span class="dt">Nothing</span><span class="dd"><span class="sub">' +
+        why + ". No export was made.</span></span>";
+      return;
+    }
+
+    el.preview.classList.remove("empty");
+    el.go.disabled = false;
+
+    var figs = [
+      { v: num(state.kept), k: state.kept === 1 ? "transaction" : "transactions" },
+      { v: num(state.accounts), k: state.accounts === 1 ? "account" : "accounts" }
+    ];
+    if (state.straddling) figs.push({ v: num(state.straddling), k: "cross an account you left out" });
+    el.figs.innerHTML = figs.map(function (f) {
+      return '<div class="fig"><b>' + f.v + "</b><span>" + f.k + "</span></div>";
+    }).join("");
+
+    if (state.straddling) {
+      el.disclose.hidden = false;
+      el.disclose.innerHTML =
+        "<b>These transfers are included, whole.</b> Dropping them would leave the account you " +
+        "kept short of a real movement, so it would stop reconciling to its bank statement. The " +
+        "account you left out still appears on their other line:<ul>" +
+        Object.keys(state.crossed).map(function (id) {
+          return "<li>" + plural(state.crossed[id], "transfer") + " with " + account(id).name + "</li>";
+        }).join("") + "</ul>";
+    } else {
+      el.disclose.hidden = true;
+    }
+
+    el.foot.textContent = state.dropped ? plural(state.dropped, "transaction") + " left out" : "";
+
+    var scope = [];
+    if (!state.wholePeriod) scope.push(day(el.from.value) + " – " + day(el.to.value));
+    var out = ACCOUNTS.length - included.size;
+    if (out) scope.push(plural(out, "account") + " left out");
+    if (!scope.length) scope.push("Whole project");
+    el.receipt.innerHTML =
+      '<span class="scope">' + scope.join(" · ") + "</span> · " + plural(state.kept, "transaction");
+
+    renderDetails(state);
+  }
+
+  el.accounts.innerHTML = ACCOUNTS.map(function (a) {
+    return '<label class="acct" id="acct-' + a.id + '">' +
+             '<input type="checkbox" checked data-id="' + a.id + '">' +
+             '<span class="acct-name">' + a.name +
+               ' <span class="acct-sub">' + a.mask + " · " + a.type + "</span></span>" +
+             '<span class="acct-count"></span>' +
+           "</label>";
+  }).join("");
+
+  el.accounts.addEventListener("change", function (event) {
+    var id = event.target.getAttribute("data-id");
+    if (!id) return;
+    if (event.target.checked) included.add(id); else included.delete(id);
+    render();
+  });
+  el.from.addEventListener("change", render);
+  el.to.addEventListener("change", render);
+  el.reset.addEventListener("click", function () {
+    el.from.value = PERIOD.from; el.to.value = PERIOD.to; render();
+  });
+
+  function toggle(button, panel) {
+    var open = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", open ? "false" : "true");
+    panel.hidden = open;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-toggle]"), function (button) {
+    button.addEventListener("click", function () {
+      toggle(button, document.getElementById(button.getAttribute("data-toggle")));
+    });
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
