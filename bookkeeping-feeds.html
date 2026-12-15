@@ -35,6 +35,7 @@
 
 /* Standalone reset -- these mocks are opened straight from disk, no build step. */
 *, *::before, *::after{ box-sizing:border-box }
+[hidden]{ display:none !important }
 body, h1, p, dl, dd, ul{ margin:0 }
 ul{ padding:0 }
 
@@ -50,35 +51,6 @@ ul{ padding:0 }
   --ring:rgba(79,70,229,.35);
   --shadow-sm:0 1px 3px 0 rgb(15 23 42 / .08), 0 1px 2px -1px rgb(15 23 42 / .06);
   --shadow-lg:0 10px 15px -3px rgb(15 23 42 / .10), 0 4px 6px -4px rgb(15 23 42 / .10);
-  --shadow-drawer:-12px 0 40px -12px rgb(15 23 42 / .18);
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#020617; --surface:#0f172a; --surface-2:#1e293b; --surface-3:#243247;
-    --border:#1e293b; --border-strong:#334155;
-    --ink:#f1f5f9; --ink-2:#cbd5e1; --ink-3:#94a3b8;
-    --accent:#818cf8; --accent-hover:#a5b4fc; --accent-weak:rgba(99,102,241,.16); --accent-ink:#a5b4fc;
-    --ok:#34d399; --ok-weak:rgba(16,185,129,.14); --warn:#fbbf24; --warn-weak:rgba(245,158,11,.14);
-    --bad:#fb7185; --bad-weak:rgba(244,63,94,.14);
-    --out:#f0906b; --in:#6ee7b7;
-    --ring:rgba(129,140,248,.45);
-    --shadow-sm:0 1px 3px 0 rgb(0 0 0 / .5);
-    --shadow-lg:0 10px 20px -6px rgb(0 0 0 / .6);
-    --shadow-drawer:-12px 0 40px -12px rgb(0 0 0 / .7);
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#020617; --surface:#0f172a; --surface-2:#1e293b; --surface-3:#243247;
-  --border:#1e293b; --border-strong:#334155;
-  --ink:#f1f5f9; --ink-2:#cbd5e1; --ink-3:#94a3b8;
-  --accent:#818cf8; --accent-hover:#a5b4fc; --accent-weak:rgba(99,102,241,.16); --accent-ink:#a5b4fc;
-  --ok:#34d399; --ok-weak:rgba(16,185,129,.14); --warn:#fbbf24; --warn-weak:rgba(245,158,11,.14);
-  --bad:#fb7185; --bad-weak:rgba(244,63,94,.14);
-  --out:#f0906b; --in:#6ee7b7;
-  --ring:rgba(129,140,248,.45);
-  --shadow-sm:0 1px 3px 0 rgb(0 0 0 / .5);
-  --shadow-lg:0 10px 20px -6px rgb(0 0 0 / .6);
-  --shadow-drawer:-12px 0 40px -12px rgb(0 0 0 / .7);
 }
 
 *{box-sizing:border-box}
@@ -196,22 +168,13 @@ h1{font-size:24px; font-weight:800; letter-spacing:-.025em; margin:0; text-wrap:
 .btn-primary{background:var(--accent); border-color:var(--accent); color:#fff}
 .btn-primary:hover{background:var(--accent-hover); border-color:var(--accent-hover); color:#fff}
 
-/* ---------- stats rail ---------- */
-.rail{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px}
-.stat{
-  background:var(--surface); border:1px solid var(--border); border-radius:12px;
-  padding:14px 16px; box-shadow:var(--shadow-sm); position:relative; overflow:hidden;
-}
-.stat::before{content:""; position:absolute; inset:0 auto 0 0; width:3px; background:var(--tone,var(--border-strong))}
-.stat-k{font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3)}
-.stat-v{font-size:24px; font-weight:800; letter-spacing:-.03em; margin-top:4px}
-.stat-n{font-size:11.5px; color:var(--ink-3); margin-top:2px}
-.stat-n b{color:var(--tone,var(--ink-2)); font-weight:700}
 
 /* ---------- card + tabs ---------- */
 .card{
   background:var(--surface); border:1px solid var(--border); border-radius:12px;
-  box-shadow:var(--shadow-sm); overflow:hidden;
+  box-shadow:var(--shadow-sm);
+  /* Not `overflow:hidden`: the date and account menus open inside this box and were cut off
+     at its edge. The pager carries the bottom radius that the clipping used to give it. */
 }
 .tabs{display:flex; gap:2px; padding:6px 8px 0; border-bottom:1px solid var(--border); overflow-x:auto}
 .tab{
@@ -242,7 +205,146 @@ input[type="search"], select{
 input[type="search"]{width:100%; padding-left:31px}
 input[type="search"]::placeholder{color:var(--ink-3)}
 select{cursor:pointer; padding-right:26px}
-.filter-note{margin-left:auto; font-size:12px; color:var(--ink-3)}
+.filter-note{
+  margin-left:auto; font-size:12px; color:var(--ink-3);
+  font-family:'Spline Sans Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums;
+}
+/* ---------- the date filter ----------
+   A chip, its clear badge and its menu, drawn as the review page draws them. */
+.dr{position:relative; display:inline-flex}
+.page[data-view="check"] .not-chk{display:none !important}
+.dr-t{
+  display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 11px; cursor:pointer;
+  border-radius:8px; border:1px solid var(--border-strong); background:var(--surface);
+  color:var(--ink-2); font:inherit; font-size:12.5px; font-weight:600; white-space:nowrap;
+}
+.dr-t:hover{background:var(--surface-2); color:var(--ink)}
+.dr-t svg{width:14px; height:14px}
+.dr.on .dr-t{border-color:color-mix(in srgb, var(--accent) 45%, transparent);
+  background:var(--accent-weak); color:var(--accent-ink)}
+.dr-x{
+  position:absolute; right:-6px; top:-6px; width:16px; height:16px; border-radius:50%;
+  border:0; cursor:pointer; display:grid; place-items:center; padding:0;
+  background:var(--border-strong); color:var(--ink-2);
+}
+.dr-x svg{width:8px; height:8px}
+.dr-x:hover{background:var(--ink-3); color:var(--surface)}
+.dr-menu{
+  position:absolute; right:0; top:calc(100% + 5px); z-index:45; width:272px; max-height:340px;
+  overflow-y:auto; padding:6px; border-radius:12px; border:1px solid var(--border);
+  background:var(--surface); box-shadow:var(--shadow-lg);
+}
+.dr-i{
+  display:flex; width:100%; align-items:baseline; justify-content:space-between; gap:12px;
+  padding:6px 10px; border:0; border-radius:6px; background:none; cursor:pointer;
+  font:inherit; font-size:12px; color:var(--ink-2); text-align:left;
+}
+.dr-i:hover{background:var(--surface-2); color:var(--ink)}
+.dr-i[aria-checked="true"]{background:var(--accent-weak); color:var(--accent-ink); font-weight:700}
+.dr-i span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.dr-d{flex:0 0 auto; font-family:'Spline Sans Mono',ui-monospace,monospace; font-size:10px; color:var(--ink-3)}
+.dr-g{
+  padding:9px 10px 4px; font-size:10px; font-weight:800; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--ink-3);
+}
+.dr-cust{display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:4px 10px 8px}
+.dr-cust input{
+  height:30px; flex:1 1 110px; min-width:0; border-radius:7px; border:1px solid var(--border-strong);
+  background:var(--surface); color:var(--ink); font:inherit; font-size:12px; padding:0 7px;
+}
+.dr-apply{
+  margin-left:auto; border:0; border-radius:7px; cursor:pointer; padding:6px 11px;
+  background:var(--accent); color:#fff; font:inherit; font-size:11px; font-weight:700;
+}
+.dr-apply:disabled{opacity:.4; cursor:not-allowed}
+
+/* ---------- sources ----------
+   A row carries a LIST of sources, not a file name: a check can be both a scan cut from a pack
+   and a line in the client's register, and the row is the merge of the two. */
+.srcs{display:flex; align-items:center; gap:5px; flex-wrap:wrap}
+.srcc{
+  display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 7px; border-radius:6px;
+  border:1px solid var(--border-strong); background:var(--surface); color:var(--ink-2);
+  font:inherit; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap;
+}
+.srcc:hover{background:var(--surface-2); color:var(--ink)}
+.srcc svg{width:12px; height:12px; opacity:.85}
+.srcc.manual{border-style:dashed; cursor:default}
+/* With a single source there is room to name the file in the row itself; with two there is
+   not, and the names are in the row's panel. */
+.src-f{
+  display:inline-block; vertical-align:middle; max-width:168px; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; font-size:11px; color:var(--ink-3);
+}
+.src-conf{
+  font-size:10px; font-weight:700; letter-spacing:.04em; padding:1px 6px; border-radius:5px;
+  background:var(--warn-weak); color:var(--warn);
+  border:1px solid color-mix(in srgb, var(--warn) 30%, transparent); white-space:nowrap;
+}
+.json{
+  margin:0; padding:10px 11px; border:1px solid var(--border); border-radius:8px;
+  background:var(--surface-2); color:var(--ink-2); overflow-x:auto; white-space:pre;
+  font-family:'Spline Sans Mono','JetBrains Mono',ui-monospace,monospace; font-size:11.5px; line-height:1.5;
+}
+/* ---------- the account step ----------
+   While it is up, the filters, the table and the pager are not just empty -- they are gone,
+   because a bar of controls above nothing is what made the blank register look broken. */
+.page[data-pick="on"] .filters,
+.page[data-pick="on"] .tw,
+.page[data-pick="on"] .pager{display:none !important}
+.pick{padding:26px 22px 30px}
+/* ---------- the account combobox ----------
+   One component, two shapes: a popover under a trigger in the filter bar, and the same list
+   standing open as the page's first step. Searchable in both, because an account list is as long
+   as the client is big. */
+.cb{position:relative; display:inline-flex}
+.cb-t{
+  display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 10px 0 12px;
+  min-width:210px; cursor:pointer; border-radius:8px; border:1px solid var(--border-strong);
+  background:var(--surface); color:var(--ink); font:inherit; font-size:13px; font-weight:600;
+}
+.cb-t:hover{background:var(--surface-2)}
+.cb-t svg{width:14px; height:14px; margin-left:auto; color:var(--ink-3)}
+.cb-t[aria-expanded="true"]{border-color:var(--accent); box-shadow:0 0 0 3px var(--ring)}
+.cb-pop{
+  position:absolute; left:0; top:calc(100% + 5px); z-index:46; width:320px;
+  border-radius:12px; border:1px solid var(--border); background:var(--surface);
+  box-shadow:var(--shadow-lg); padding:6px; overflow:hidden;
+}
+.cb-search{position:relative; display:block; margin:2px 2px 6px}
+.cb-search svg{
+  position:absolute; left:9px; top:50%; transform:translateY(-50%);
+  width:14px; height:14px; color:var(--ink-3);
+}
+.cb-search input{
+  width:100%; height:34px; padding:0 10px 0 30px; border-radius:8px;
+  border:1px solid var(--border-strong); background:var(--surface); color:var(--ink);
+  font:inherit; font-size:13px;
+}
+.cb-search input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--ring)}
+.cb-list{max-height:268px; overflow-y:auto; display:flex; flex-direction:column; gap:2px}
+.cb-o{
+  display:flex; align-items:center; width:100%;
+  padding:9px 10px; border:0; border-radius:8px; background:none; cursor:pointer;
+  font:inherit; text-align:left; color:var(--ink);
+}
+.cb-o:hover, .cb-o.hi{background:var(--surface-2)}
+.cb-o[aria-selected="true"]{background:var(--accent-weak)}
+.cb-n{font-size:13px; font-weight:600}
+.cb-n .mask{font-size:12px; font-weight:600; color:var(--ink-3)}
+.cb-o.all{border-top:1px solid var(--border); border-radius:0 0 8px 8px; margin-top:4px; padding-top:11px}
+.cb-o.all .cb-n{font-weight:600; color:var(--ink-2)}
+.cb-none{padding:14px 10px; font-size:12.5px; color:var(--ink-3)}
+/* Standing open as the step, so the search is the first thing the page offers. */
+.cb-step{display:block; width:min(420px,100%); padding:7px; border-radius:12px;
+  border:1px solid var(--border); background:var(--surface); box-shadow:var(--shadow-sm)}
+.pick-t{font-size:16px; font-weight:700; letter-spacing:-.01em; margin-bottom:16px}
+.toast{
+  position:fixed; right:18px; bottom:18px; z-index:80; max-width:min(420px,90vw);
+  padding:10px 14px; border-radius:10px; background:var(--ink); color:var(--bg);
+  font-size:12.5px; font-weight:600; box-shadow:var(--shadow-lg);
+}
+.toast[hidden]{display:none}
 
 /* ---------- table ---------- */
 .tw{overflow-x:auto}
@@ -291,12 +393,18 @@ tbody tr:last-child td{border-bottom:0}
 .pill-matched{background:var(--ok-weak); color:var(--ok); border-color:color-mix(in srgb, var(--ok) 30%, transparent)}
 .proj{display:flex; flex-direction:column; gap:3px; white-space:nowrap}
 .proj-name{font-size:12.5px; font-weight:600; color:var(--ink)}
-.proj-none{font-size:12.5px; color:var(--ink-3)}
+.proj-link{
+  display:inline-flex; align-items:center; gap:4px; white-space:nowrap; text-decoration:none;
+  font-size:12.5px; font-weight:600; color:var(--accent-ink);
+}
+.proj-link:hover{text-decoration:underline; text-underline-offset:2px}
+.proj-link svg{width:12px; height:12px; opacity:.75}
 
 /* ---------- pagination ---------- */
 .pager{
   display:flex; align-items:center; gap:14px; flex-wrap:wrap;
   padding:12px 14px; border-top:1px solid var(--border); background:var(--surface);
+  border-radius:0 0 11px 11px;
 }
 .pager-info{font-size:12.5px; color:var(--ink-2); font-weight:500}
 .pager-nav{margin-left:auto; display:flex; align-items:center; gap:5px}
@@ -317,17 +425,121 @@ tbody tr:last-child td{border-bottom:0}
   opacity:0; pointer-events:none; transition:opacity .18s ease;
 }
 .scrim.open{opacity:1; pointer-events:auto}
+/* A full-screen modal rather than a side panel: a feed row carries a dozen blocks and a form,
+   and a 440px rail has nowhere to put them. Closed by the X, by Escape, or by the scrim. */
 .drawer{
-  position:fixed; top:0; right:0; bottom:0; width:min(440px,100vw); z-index:61;
-  background:var(--surface); border-left:1px solid var(--border); box-shadow:var(--shadow-drawer);
-  transform:translateX(100%); transition:transform .22s cubic-bezier(.16,1,.3,1);
-  display:flex; flex-direction:column;
+  position:fixed; inset:0; z-index:61; width:100%; max-height:none;
+  background:var(--surface); border:0; border-radius:0; box-shadow:none;
+  display:flex; flex-direction:column; overflow:hidden;
+  opacity:0; pointer-events:none; transform:translateY(10px);
+  transition:opacity .15s ease, transform .18s cubic-bezier(.16,1,.3,1);
 }
-.drawer.open{transform:translateX(0)}
-.dh{display:flex; align-items:flex-start; gap:12px; padding:16px 18px; border-bottom:1px solid var(--border)}
+.drawer.open{opacity:1; pointer-events:auto; transform:none}
+.dh, .d-acts{padding-left:26px; padding-right:26px}
+.dh{
+  display:flex; align-items:flex-start; gap:12px; flex:0 0 auto;
+  padding-top:18px; padding-bottom:16px; border-bottom:1px solid var(--border);
+}
+/* The split, down the middle: the figures and the page they were read from are read against each
+   other, so neither is the subordinate half. */
+.dsplit{flex:1; min-height:0; display:flex}
+.dpane{
+  flex:0 0 50%; width:50%; min-width:0;
+  border-left:1px solid var(--border); background:var(--bg);
+  display:flex; flex-direction:column; min-height:0;
+}
+.dpane:empty{display:none}
+.dpane-h{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:0 0 auto;
+  padding:9px 14px; border-bottom:1px solid var(--border); background:var(--surface);
+}
+.dpane-k{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-3)}
+.dpane-f{font-size:11px; color:var(--ink-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.dpane-sw{display:flex; gap:4px; margin-left:auto}
+.dpane-sw button{
+  border:1px solid var(--border-strong); background:var(--surface); color:var(--ink-2);
+  border-radius:7px; padding:4px 9px; font:inherit; font-size:11px; font-weight:600; cursor:pointer;
+}
+.dpane-sw button:hover{background:var(--surface-2); color:var(--ink)}
+.dpane-sw button[aria-pressed="true"]{
+  background:var(--accent-weak); border-color:color-mix(in srgb, var(--accent) 40%, transparent);
+  color:var(--accent-ink);
+}
+/* The whole file, not only the page a row was read from: a reader checking one line against a
+   statement routinely needs the page before it, the carried balance, or the summary at the end. */
+.dpane-nav{
+  display:flex; align-items:center; gap:8px; flex:0 0 auto;
+  padding:8px 14px; border-bottom:1px solid var(--border); background:var(--surface);
+}
+.dpane-nav .cnt{flex:0 0 auto; font-size:11px; color:var(--ink-3); white-space:nowrap}
+/* The fact and the way back to it, in one control. */
+.toown{
+  margin-left:auto; border:1px solid var(--border-strong); border-radius:7px; cursor:pointer;
+  background:var(--surface); color:var(--accent-ink); font:inherit; font-size:11px;
+  font-weight:600; padding:4px 9px; white-space:nowrap;
+}
+.toown:hover{background:var(--accent-weak)}
+/* Expanding the file area hides the figures rather than squeezing them: half of each is the
+   default, all of one is the escape. */
+.dpane-x{
+  flex:0 0 auto; width:26px; height:26px; display:grid; place-items:center; cursor:pointer;
+  border:1px solid var(--border-strong); border-radius:7px; background:var(--surface); color:var(--ink-2);
+}
+.dpane-x:hover{background:var(--surface-2); color:var(--ink)}
+.dpane-x svg{width:13px; height:13px}
+.dpane-x[aria-pressed="true"]{background:var(--accent-weak); border-color:color-mix(in srgb, var(--accent) 40%, transparent); color:var(--accent-ink)}
+.dsplit.wide .db{display:none}
+.dsplit.wide .dpane{flex:1 1 100%; width:100%; border-left:0}
+/* The whole file, read sideways: pages keep their shape and the marked one is scrolled to. */
+.film-wrap{padding:0; display:flex; overflow:hidden}
+/* The file, read the way a file is read: pages stacked, scrolled down, each one the full width
+   of the pane. Snapping is `proximity`, not `mandatory` -- a reader comparing the foot of one
+   page with the head of the next must be able to stop between them. */
+.film{
+  display:flex; flex-direction:column; flex:1; min-height:0; width:100%; gap:14px;
+  overflow-y:auto; overflow-x:hidden; padding:14px;
+  scroll-snap-type:y proximity; align-items:stretch;
+}
+.film .pg-sheet{flex:0 0 auto; width:100%; scroll-snap-align:start}
+.film .pg-paper{aspect-ratio:1 / 1.3; height:auto; width:auto}
+
+/* ---------- a file that is a table ----------
+   Read-only, header and all, with the row this line came from marked where it sits among the
+   others -- which is the thing a reader is checking. */
+/* A block, not a flex column: `.dpane-b` is a flex container for the page views, and a table
+   laid out as a flex item loses its sticky header -- it scrolls away with the rows, which is
+   what put the header in the middle of the table. */
+.dpane-b.csv-wrap{display:block; padding:0; overflow:auto}
+.csv{border-collapse:separate; border-spacing:0; width:100%; min-width:520px; font-size:12px}
+/* Both, on purpose: the row group carries the stick, the cells carry the paint. A transparent
+   sticky header lets the rows show through as they pass under it. */
+.csv thead{position:sticky; top:0; z-index:3}
+.csv th{
+  position:sticky; top:0; z-index:3; background:var(--surface-2); text-align:left;
+  padding:8px 10px; white-space:nowrap; border-bottom:1px solid var(--border-strong);
+  font-size:10px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-2);
+}
+.csv td{
+  padding:7px 10px; border-bottom:1px solid var(--border); white-space:nowrap;
+  color:var(--ink-2); font-family:'Spline Sans Mono',ui-monospace,monospace; font-size:11.5px;
+}
+.csv td.num{text-align:right; font-variant-numeric:tabular-nums}
+.csv .rn{width:52px; color:var(--ink-3); font-size:10.5px; text-align:right; padding-right:12px}
+.csv tr.own td{background:var(--accent-weak); color:var(--ink); font-weight:600}
+/* The mark rides the row number, which is frozen at the left: a tag in a trailing cell scrolls
+   out of sight on a wide table, which is exactly when a reader needs it. */
+.csv tr.own td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.csv tr.own .rn{color:var(--accent-ink); font-weight:800}
+.dpane-b{flex:1; min-height:0; overflow-y:auto; padding:14px; display:flex; flex-direction:column}
+.dpane-none{padding:22px 14px; font-size:12.5px; color:var(--ink-3)}
 .dh-k{font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3)}
-.dh-t{font-size:17px; font-weight:800; letter-spacing:-.02em; margin-top:3px}
-.db{padding:18px; overflow-y:auto; display:flex; flex-direction:column; gap:20px}
+.dh-t{font-size:19px; font-weight:800; letter-spacing:-.02em; margin-top:3px}
+/* Sequential, not side by side: the blocks are read in order -- what the feed says, where it came
+   from, who touched it, what claimed it, what the reader captured, what has happened to it. */
+.db{flex:1; min-width:0; padding:22px 26px 48px; overflow-y:auto; display:block}
+.db > section{margin-bottom:26px}
+.db > .note{margin-bottom:26px}
+.db > section:last-child, .db > .note:last-child{margin-bottom:0}
 .dsec-k{
   font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.08em;
   color:var(--ink-3); padding-bottom:7px; border-bottom:1px solid var(--border); margin-bottom:11px;
@@ -373,14 +585,6 @@ tr[aria-expanded="true"] > td{background:var(--surface-2)}
   padding:18px 20px 22px; border-left:3px solid var(--accent);
 }
 .exp-in > section{display:flex; flex-direction:column; gap:9px}
-/* ---------- source-document grouping ---------- */
-.grp > td{
-  padding:9px 14px !important; background:var(--surface-3);
-  border-top:1px solid var(--border-strong); border-bottom:1px solid var(--border);
-}
-.grp-in{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:12px}
-.grp-f{font-weight:600; color:var(--ink)}
-.grp-n{color:var(--ink-3)}
 /* ---------- invoice register: selection, export, read fields (ATLS-316) ---------- */
 .inv-only{display:none !important}
 .page[data-view="invoice"] .inv-only{display:inline-flex !important}
@@ -434,8 +638,9 @@ tr.excl > td{opacity:.55}
 tr.excl .amt{text-decoration:line-through}
 /* ---------- the drawer's action bar ---------- */
 .d-acts{
-  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
-  padding:11px 18px; border-bottom:1px solid var(--border); background:var(--surface-2);
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:0 0 auto;
+  padding-top:11px; padding-bottom:11px;
+  border-bottom:1px solid var(--border); background:var(--surface-2);
 }
 .d-acts:empty{display:none}
 .d-acts .spacer{margin-left:auto}
@@ -455,6 +660,12 @@ tr.excl .amt{text-decoration:line-through}
 .ed-was{font-size:11px; color:var(--ink-3)}
 .ed-was b{color:var(--warn); font-weight:600}
 .ed-lock{font-size:11px; color:var(--ink-3)}
+/* The form is the one block read across rather than down: its fields are short and paired. */
+.db .ed{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(248px,1fr)); gap:13px 22px;
+  align-items:start;
+}
+.db .ed > .ed-wide, .db .ed > .ed-acts, .db .ed > .note{grid-column:1/-1}
 .ed-acts{display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding-top:2px}
 .ed-acts .btn-dup{margin-left:auto}
 /* The teardown, listed before the save rather than reported after it. */
@@ -471,52 +682,56 @@ tr.excl .amt{text-decoration:line-through}
 
 /* The inline look at the source document. Deliberately plain: the real one renders every page
    through the shared pdf viewer, and a mock that imitates its chrome would misrepresent it. */
-.filev{margin-top:10px; border:1px solid var(--border); border-radius:9px; overflow:hidden; background:var(--surface-2)}
-.filev-h{padding:7px 10px; font-size:11px; color:var(--ink-3); border-bottom:1px solid var(--border); background:var(--surface)}
-.filev-p{
-  height:190px; margin:10px; border-radius:5px; border:1px solid var(--border-strong);
+/* ---------- the file, page after page ----------
+   Every page of the document, stacked and scrolled through, rather than the single page a row
+   happened to be read from: checking one line against a statement routinely means the page
+   before it, the carried balance, or the summary at the end. */
+.sheet-wrap{display:flex; flex-direction:column; gap:14px}
+.pg-sheet{border:1px solid var(--border); border-radius:9px; overflow:hidden; background:var(--surface-2)}
+.pg-sheet.own{border-color:color-mix(in srgb, var(--accent) 55%, transparent); box-shadow:0 0 0 3px var(--ring)}
+.pg-n{
+  display:flex; align-items:center; gap:8px; padding:7px 10px; font-size:11px; color:var(--ink-3);
+  border-bottom:1px solid var(--border); background:var(--surface);
+  font-family:'Spline Sans Mono',ui-monospace,monospace;
+}
+.pg-own{
+  margin-left:auto; font-family:inherit; font-size:9.5px; font-weight:700; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--accent-ink); background:var(--accent-weak);
+  border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius:5px; padding:1px 6px;
+}
+/* The paper itself. Ruled lines stand in for text; the loupe magnifies the same ruling, so what
+   the lens shows is the same page, larger -- not a different drawing. */
+.pg-paper{
+  aspect-ratio:1 / 1.3; margin:10px; border-radius:5px; border:1px solid var(--border-strong);
   background:
     repeating-linear-gradient(180deg, transparent 0 11px, var(--border) 11px 12px) 10px 26px/calc(100% - 20px) calc(100% - 50px) no-repeat,
     var(--surface);
   display:flex; align-items:flex-end; justify-content:center; padding-bottom:7px;
+  cursor:zoom-in;
 }
-.filev-p span{font-size:10.5px; color:var(--ink-3)}
+.pg-paper.crop{aspect-ratio:2.4 / 1}
+.pg-paper span{font-size:10.5px; color:var(--ink-3)}
+.loupe{
+  position:fixed; z-index:72; width:190px; height:190px; border-radius:50%; pointer-events:none;
+  border:2px solid var(--border-strong); box-shadow:0 14px 32px -10px rgb(15 23 42 / .45);
+  background-color:var(--surface);
+  background-image:repeating-linear-gradient(180deg, transparent 0 22px, var(--border) 22px 24px);
+  display:none; overflow:hidden;
+}
+.loupe.on{display:block}
+.loupe::after{
+  content:"2\00d7"; position:absolute; right:14px; bottom:12px;
+  font-size:9.5px; font-weight:700; color:var(--ink-3);
+}
 
-/* ---------- duplicate sets (ATLS-376) ----------
-   Reuses .grp for the header: a duplicate set is the same shape of thing as a source-document
-   group, a band of rows read against one shared fact. */
-.dup-what{font-weight:600; color:var(--ink); font-size:12.5px}
-.dup-why{
-  font-size:10.5px; font-weight:600; letter-spacing:.04em; padding:2px 7px; border-radius:5px;
-  background:var(--warn-weak); color:var(--warn);
-  border:1px solid color-mix(in srgb, var(--warn) 30%, transparent);
-}
-tr.dup-keep > td{background:var(--ok-weak)}
-tr.dup-drop > td{background:var(--bad-weak)}
-tr.dup-keep > td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
-tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
-.dup-pick{display:flex; align-items:center; justify-content:center}
-.dup-pick input{width:15px; height:15px; accent-color:var(--ok); cursor:pointer; margin:0}
-.dup-act > td{padding:11px 14px !important; background:var(--surface-2)}
-.dup-act-in{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
-.dup-says{font-size:12.5px; color:var(--ink-2); flex:1; min-width:260px}
-.dup-says b{color:var(--ink)}
-.dup-warn{
-  display:block; padding:10px 12px; border-radius:9px; margin-bottom:10px; font-size:12.5px;
-  background:var(--bad-weak); border:1px solid color-mix(in srgb, var(--bad) 28%, transparent);
-  color:var(--ink-2);
-}
-.dup-warn b{color:var(--bad)}
 .btn-dup{
   font:inherit; cursor:pointer; font-size:12.5px; font-weight:600; white-space:nowrap;
   border:1px solid var(--accent); background:var(--accent); color:#fff;
   border-radius:8px; padding:7px 13px;
 }
 .btn-dup:hover{background:var(--accent-hover); border-color:var(--accent-hover)}
-.btn-dup.danger{background:var(--bad); border-color:var(--bad)}
-.btn-dup.danger:hover{filter:brightness(1.08)}
 .btn-dup:focus-visible{outline:2px solid var(--ring); outline-offset:2px}
-.dup-none{padding:48px 20px; text-align:center; color:var(--ink-3); font-size:13px}
 .dup-none b{color:var(--ink)}
 .kv dt{color:var(--ink-3); font-size:12.5px}
 .kv dd{margin:0; color:var(--ink); font-weight:500; overflow-wrap:anywhere}
@@ -539,8 +754,6 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
 .tl-t{font-size:13px; font-weight:600}
 .tl-m{font-size:12px; color:var(--ink-3); margin-top:1px}
 
-.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--ink-3); padding:0 2px}
-.legend b{color:var(--ink-2)}
 
 @media (max-width:1000px){
   .app{grid-template-columns:1fr}
@@ -561,13 +774,6 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     <header class="topbar">
       <div class="crumbs">Bookkeeping &nbsp;/&nbsp; <b>Feeds</b></div>
       <div class="topbar-right">
-        <!-- No auth in a mock, so this stands in for the role. It is here rather than hidden
-             behind a flag because the read-only state is half of what the design is. -->
-        <button class="pg" id="roleBtn" type="button" aria-pressed="true"
-                style="white-space:nowrap">Admin</button>
-        <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch colour theme" title="Switch colour theme">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
-        </button>
       </div>
     </header>
 
@@ -575,17 +781,15 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       <div class="ph">
         <div>
           <h1>Feeds</h1>
-          <p>Every raw line that has entered the system, as its statement, check pack or supplier invoice reported it. A bookkeeping project claims them by date window, and only then do they become transactions. Bank and check values are correctable by an admin, which discards whatever was built on them and lets the pipeline rebuild it.</p>
         </div>
       </div>
 
-      <div class="rail" id="rail"></div>
 
       <div class="card">
         <div class="tabs" role="tablist" aria-label="Feed kind">
           <button class="tab" role="tab" id="tab-bank" aria-selected="true" aria-controls="panel" data-view="bank">Bank feeds <span class="count" id="c-bank">0</span></button>
           <button class="tab" role="tab" id="tab-check" aria-selected="false" aria-controls="panel" data-view="check">Check feeds <span class="count" id="c-check">0</span></button>
-          <button class="tab" role="tab" id="tab-invoice" aria-selected="false" aria-controls="panel" data-view="invoice">Invoice feeds <span class="count" id="c-invoice">0</span></button>
+          <button class="tab" role="tab" id="tab-invoice" aria-selected="false" aria-controls="panel" data-view="invoice">Vendor invoice feeds <span class="count" id="c-invoice">0</span></button>
         </div>
 
         <div class="filters">
@@ -593,8 +797,39 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
             <input type="search" id="q" placeholder="Search description, payee, check number, file&hellip;" aria-label="Search feeds">
           </label>
-          <select id="f-account" class="not-inv" aria-label="Filter by account"></select>
-          <select id="f-project" class="not-inv" aria-label="Filter by project"></select>
+          <!-- The pivot. A bank or check feed is read one account at a time, because the question
+               these screens answer -- is this account complete and accurate against its statement --
+               is asked of one account. "All accounts" stays in the list, as a choice rather than as
+               the default. -->
+          <div class="cb not-inv" id="acctBar">
+            <button class="cb-t" type="button" id="acctBarT" aria-haspopup="listbox" aria-expanded="false">
+              <span id="acctBarL">Choose an account</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                   stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="cb-pop" id="acctBarP" hidden>
+              <label class="cb-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+                <input type="text" id="acctBarQ" placeholder="Search accounts" aria-label="Search accounts" autocomplete="off">
+              </label>
+              <div class="cb-list" id="acctBarL2" role="listbox" aria-label="Accounts"></div>
+            </div>
+          </div>
+          <!-- The review page's own date filter (components/DateRangeFilter.tsx): one chip whose
+               menu offers Custom range first, then All dates, then presets derived from the span
+               the data actually covers -- quarters, months or weeks, whichever that span yields.
+               Each feed filters on its own primary date, so the control is per tab. -->
+          <div class="dr not-chk" id="dateFilter">
+            <button class="dr-t" type="button" id="drTrigger" aria-haspopup="menu" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              <span id="drLabel">All dates</span>
+            </button>
+            <button class="dr-x" type="button" id="drClear" aria-label="Clear the date filter" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <div class="dr-menu" id="drMenu" role="menu" aria-label="Filter by date" hidden></div>
+          </div>
           <!-- Invoice tab: the register is ACCEPTED invoices only. A rejected invoice keeps its
                record, but the rejection is read on the review screen where it was made, so there
                is no "show excluded" toggle here. The bar is the export bar instead -- present
@@ -602,19 +837,7 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
           <span class="sel-sum inv-only" id="selsum">Nothing selected</span>
           <button class="btn" type="button" id="selclear" hidden>Clear</button>
           <button class="btn btn-primary inv-only" type="button" id="selexport" disabled>Export CSV</button>
-          <!-- Duplicate resolution (ATLS-376). Bank and check only; invoice duplicates key on
-               vendor plus invoice number rather than date plus amount and are deferred to v2,
-               so the control is hidden there rather than offered and half-served. -->
-          <button class="pg" type="button" id="f-dupe" aria-pressed="false"
-                  style="white-space:nowrap">Duplicates</button>
-          <select id="f-claim" class="not-inv" aria-label="Filter by claim state">
-            <option value="">Any claim state</option>
-            <option value="unclaimed">Unclaimed</option>
-            <option value="pending">Claimed &middot; pending</option>
-            <option value="routed">Claimed &middot; routed</option>
-            <option value="matched">Matched to a transaction</option>
-          </select>
-          <span class="filter-note not-inv" id="fnote"></span>
+          <span class="filter-note" id="fnote"></span>
         </div>
 
         <!-- The server's own sentence, verbatim: it names the invoice it refused and why. -->
@@ -623,9 +846,19 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
           <button type="button" id="refusal-x">Dismiss</button>
         </div>
 
-        <!-- Said once, above the sets. It is a fact about the role, not about any one set, so
-             repeating it per set is noise the reader has to skip nine times. -->
-        <p class="note" id="dupeGate" hidden style="margin:12px 14px 0"></p>
+        <!-- The pivot, as a step rather than as an empty table. A feed is read one account at a
+             time, so the page asks which one first and says why, instead of opening on a blank
+             register that reads as a page that failed to load. -->
+        <div class="pick" id="picker" hidden>
+          <div class="pick-t">Choose an account</div>
+          <div class="cb cb-step" id="acctStep">
+            <label class="cb-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+              <input type="text" id="acctStepQ" placeholder="Search accounts" aria-label="Search accounts" autocomplete="off">
+            </label>
+            <div class="cb-list" id="acctStepL" role="listbox" aria-label="Accounts"></div>
+          </div>
+        </div>
 
         <div class="tw" id="panel" role="tabpanel" aria-labelledby="tab-bank">
           <table id="tbl">
@@ -643,20 +876,17 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
             </select>
           </label>
         </div>
+
       </div>
 
-      <div class="legend">
-        <span><b>Unclaimed</b> &mdash; in no project&rsquo;s window, or its window is not yet open</span>
-        <span><b>Pending</b> &mdash; claimed, not yet routed</span>
-        <span><b>Routed</b> &mdash; became a project transaction</span>
-        <span><b>Matched</b> &mdash; check paired to a bank line</span>
-      </div>
     </div>
   </div>
 </div>
 
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-label="Feed detail" aria-hidden="true">
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="loupe" id="loupe" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Feed detail" aria-hidden="true">
   <div class="dh">
     <div style="min-width:0">
       <div class="dh-k" id="d-kind">Bank feed line</div>
@@ -667,9 +897,16 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     </button>
   </div>
   <!-- What you can DO to this row, in one place and above the facts. Trailing after the
-       definition list, View File read as part of Status and Correct this row floated alone. -->
+       definition list, View File read as part of Status and Edit floated alone. -->
   <div class="d-acts" id="d-acts"></div>
-  <div class="db" id="d-body"></div>
+  <!-- Content left, document right, as the extraction review screen does it
+       (maven-mock/bookkeeping-invoice-review.html, `.split` + `.pane`): the figures are read
+       against the page they were read from, so the page is beside them rather than behind a
+       toggle that hides half of what you are checking. -->
+  <div class="dsplit">
+    <div class="db" id="d-body"></div>
+    <aside class="dpane" id="d-pane" aria-label="Source document"></aside>
+  </div>
 </aside>
 
 <script>
@@ -781,6 +1018,10 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
         kind: kind, file: file, account: acct, committed: committed,
         uploader: uploader, reviewer: reviewer,
         sheetsTotal: sheetsTotal, sheetsRead: short ? sheetsTotal - ri(1, 4) : sheetsTotal,
+        /* How long the file is, in whatever units it has: the reader opens where a row came
+           from and can walk the rest of the file from there. */
+        pagesTotal: kind === "check" ? sheetsTotal : (kind === "bank" ? ri(5, 19) : 1),
+        rowsTotal: ri(60, 180),
         runId: 90000 + ri(100, 999), items: 0
       };
     }
@@ -1026,6 +1267,51 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     invoice.sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
   }
 
+  /* ---------- sources ----------
+     A feed row is not "a file". It is one real-world item, and the sources are whatever arrived
+     about it. A bank line has exactly one today -- its statement, PDF or CSV -- with room for API
+     and manual later. A check can have two at once: the scan cut from a pack, and the client's
+     own register. That is why this is a list rather than a file-name column, and it is what the
+     check-registry merge amounts to in the UI. */
+  function fmtOf(file){ return /\.csv$/i.test(file) ? "csv" : "pdf"; }
+  /* Where in the file this line came from, in the file's own units: a page of a PDF, a row of
+     a CSV. A CSV with a page number is a statement nobody can check against anything. */
+  function statementSource(up){
+    var csv = fmtOf(up.file) === "csv";
+    var total = csv ? up.rowsTotal : up.pagesTotal;
+    return { type:"statement", fmt:csv ? "csv" : "pdf", file:up.file,
+             locator:(csv ? "row " : "page ") + ri(1, total), total:total,
+             at:up.committed, run:up.runId };
+  }
+  function imageSource(up, sheet){
+    return { type:"image", fmt:"pdf", file:up.file, locator:"sheet " + sheet,
+             at:up.committed, run:up.runId };
+  }
+  /* A check register arrives as either shape, and which one is a property of the client rather
+     than of the check: whoever sends a PDF register sends a PDF register every month. So the
+     format is fixed per file, not drawn per row, and one month's rows all point at one file. */
+  function regIsPdf(month){ return month % 2 === 1; }
+  function regPages(month){ return 3 + (month % 3); }
+  function registrySource(month, row, at){
+    var stem = "check-register-2026-" + ("0" + (month + 1)).slice(-2);
+    if (regIsPdf(month)){
+      var pages = regPages(month);
+      return { type:"registry", fmt:"pdf", file:stem + ".pdf",
+               locator:"page " + (1 + (row % pages)), pages:pages, at:at, run:null };
+    }
+    return { type:"registry", fmt:"csv", file:stem + ".csv",
+             locator:"row " + row, total:180, at:at, run:null };
+  }
+  function manualSource(by, at){ return { type:"manual", fmt:null, file:"", locator:"", at:at, by:by }; }
+
+  /* What a register line carries that a scan does not: the client's own words for the payment,
+     and the account they expect it in. */
+  var MEMOS = ["Rent, August","Q3 retainer","Insurance renewal","Site visit 14 Aug",
+               "Printing, invoice 2291","Deposit refund","Annual audit fee","Equipment hire"];
+  var GL_HINTS = ["6400 Rent","6100 Professional fees","6700 Insurance","6220 Repairs & maintenance",
+                  "6310 Printing","1420 Deposits","6120 Audit","6530 Equipment hire"];
+  var STMT_SECTIONS = ["Deposits and additions","Withdrawals and debits","Checks paid","Fees"];
+
   /* ---------- feed rows ---------- */
   var bank = [], check = [];
   function buildFeeds(){
@@ -1043,7 +1329,15 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
         id: "BF-" + (60000 + i), kind: "bank", date: d, desc: pick(DESCS),
         amount: Math.round(amt * 100) / 100, account: up.account, upload: up,
         project: proj, claim: claim, status: rnd() < 0.02 ? "inactive" : "active",
-        txn: claim === "routed" ? "PT-" + (31000 + i) : null
+        txn: claim === "routed" ? "PT-" + (31000 + i) : null,
+        sources: [statementSource(up)],
+        /* Whatever the reader captured beyond the columns above. Shape is not fixed and nothing
+           downstream may assume one -- a CSV export and a scanned PDF do not carry the same
+           extras, and both are legitimate. */
+        meta: { statement_section: pick(STMT_SECTIONS),
+                running_balance: Math.round((ri(4000, 380000) + rnd()) * 100) / 100,
+                bank_reference: "REF" + ri(100000, 999999),
+                read_confidence: Math.round((0.86 + rnd() * 0.13) * 100) / 100 }
       });
       up.items++;
     }
@@ -1059,17 +1353,51 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       var feedDate = posted || written;
       var cproj = projectFor(feedDate);
       var cclaim = !cproj ? "unclaimed" : (rnd() < 0.44 ? "matched" : (rnd() < 0.55 ? "routed" : "pending"));
+      /* The merge, as data. A check is one row whatever arrived about it: the scan alone, the
+         client's register alone (no scan cut yet -- the hanging-entry case), both, or neither
+         because someone was told about it on the phone. */
+      var hasImage = rnd() < 0.76;
+      /* Every check has at least one source: the scan, the register, or both. */
+      var hasRegistry = hasImage ? rnd() < 0.5 : true;
+      var byHand = false;
+      var cpayee = pick(PAYEES);
+      var srcs = [];
+      if (hasImage) srcs.push(imageSource(cu, ri(1, Math.max(2, cu.sheetsTotal))));
+      if (hasRegistry) srcs.push(registrySource(cmonth, ri(2, 180), feedDate));
+      /* A hand-entered check has no pack behind it, so it gets its own stand-in for the upload
+         rather than borrowing a file it never came from. */
+      var cup = cu;
+      if (byHand){
+        cup = { uid:"MAN-" + j, kind:"check", file:"", account:cu.account, committed:feedDate,
+                uploader:pick(PEOPLE), reviewer:null, sheetsTotal:0, sheetsRead:0, runId:null, items:1 };
+        uploads.push(cup);
+        srcs.push(manualSource(cup.uploader.name, feedDate));
+      }
+      var mi = Math.floor(rnd() * MEMOS.length);
       check.push({
         id: "CF-" + (70000 + j), kind: "check",
         checkNo: rnd() < 0.14 ? "" : String(ri(1024, 4899)),
         written: written, posted: posted, date: feedDate, dateSrc: posted ? "posted" : "written",
-        payee: pick(PAYEES), amount: -(ri(120, 18500) + rnd()),
-        account: cu.account, upload: cu, project: cproj, claim: cclaim,
-        image: rnd() < 0.88, status: "active",
-        txn: (cclaim === "routed" || cclaim === "matched") ? "PT-" + (32000 + j) : null
+        payee: cpayee, amount: -(ri(120, 18500) + rnd()),
+        account: cu.account, upload: cup, project: cproj, claim: cclaim,
+        image: hasImage, status: "active",
+        txn: (cclaim === "routed" || cclaim === "matched") ? "PT-" + (32000 + j) : null,
+        sources: srcs,
+        /* The register's own columns, which the scan never carries. */
+        memo: hasRegistry || byHand ? MEMOS[mi] : "",
+        glHint: hasRegistry ? GL_HINTS[mi] : "",
+        /* Where the two disagree, the scan is in force and the disagreement is shown rather
+           than resolved silently -- a payee the client typed from memory is exactly the kind
+           of thing a bookkeeper needs to see, not inherit. */
+        conflict: (hasImage && hasRegistry && rnd() < 0.13)
+          ? { field:"payee", scan:cpayee, registry:pick(PAYEES) } : null,
+        meta: { micr_account: "xxxx" + cu.account.mask,
+                endorsement_seen: hasImage ? rnd() < 0.7 : false,
+                memo_line: hasRegistry || byHand ? MEMOS[mi] : null,
+                read_confidence: hasImage ? Math.round((0.8 + rnd() * 0.19) * 100) / 100 : null }
       });
       check[check.length - 1].amount = Math.round(check[check.length - 1].amount * 100) / 100;
-      cu.items++;
+      if (!byHand) cu.items++;
     }
   }
 
@@ -1078,7 +1406,6 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
   fixBatchPages();
   sortInvoices();
   buildFeeds();
-  plantDuplicates();
 
   /* ---------- render helpers ---------- */
   function esc(s){
@@ -1101,12 +1428,65 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
   function claimPill(c){
     return '<span class="pill ' + CLAIM_CLASS[c] + '"><i></i>' + CLAIM_LABEL[c] + "</span>";
   }
+  /* The project is a link to what this row became -- the project page, opened on the transaction
+     itself where there is one -- because "which project claimed it" is nearly always asked on the
+     way to that page. The claim's own state is read in the panel instead of in the column, where
+     it was a second pill per row saying what the link already implies. A row no project has
+     claimed says so in its place. */
   function projCell(r){
-    if (!r.project) return '<span class="proj-none">&mdash; not in any window</span>';
-    return '<span class="proj"><span class="proj-name">' + esc(r.project.name) + "</span>" + claimPill(r.claim) + "</span>";
+    if (!r.project) return '<span class="pill pill-none"><i></i>Unclaimed</span>';
+    var href = "bookkeeping-project-v5.html?project=" + encodeURIComponent(r.project.id) +
+      (r.txn ? "&txn=" + encodeURIComponent(r.txn) : "");
+    return '<a class="proj-link" href="' + href + '" title="' +
+      (r.txn ? "Open " + esc(r.txn) + " in " + esc(r.project.name)
+             : "Open " + esc(r.project.name)) + '">' + esc(r.project.name) +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>';
   }
   function acctCell(a){
     return '<span class="acct">' + esc(a.label) + ' <span class="mask mono">&bull;&bull;' + a.mask + "</span></span>";
+  }
+
+  /* ---------- the Source cell ----------
+     One chip per contributing source. A PDF chip opens the document, a CSV chip downloads it,
+     and a hand-entered row says so with nothing to open. Where a scan and a register disagree
+     the cell admits it rather than quietly showing the winner. */
+  var SRC_LABEL = { statement:"Statement", image:"Image", registry:"Registry", manual:"Manual", api:"API" };
+  var SRC_PATH = {
+    file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+    image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.4"/><path d="m21 16-5-5-6 6"/>',
+    table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+    pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'
+  };
+  var SRC_ICON = { statement:"file", image:"image", registry:"table", manual:"pen", api:"file" };
+  function srcSvg(type){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' + SRC_PATH[SRC_ICON[type]] + "</svg>";
+  }
+  function srcTitle(s){
+    if (!s.file) return "Entered by hand" + (s.by ? " by " + s.by : "") + (s.at ? " on " + s.at : "");
+    return s.file + (s.locator ? " \u00b7 " + s.locator : "") +
+      (s.fmt === "csv" ? " \u2014 downloads the file" : " \u2014 opens the document");
+  }
+  function sourceCell(r){
+    var chips = (r.sources || []).map(function(sc, i){
+      /* A bank line has one kind of source, so its chip says which FILE kind it was -- PDF or
+         CSV, with API and manual to come. A check has several kinds, so its chips say which. */
+      var label = sc.type === "statement" ? (sc.fmt ? sc.fmt.toUpperCase() : "File") : SRC_LABEL[sc.type];
+      return '<button class="srcc' + (sc.type === "manual" ? " manual" : "") + '" type="button" ' +
+        'data-src="' + r.id + "|" + i + '" title="' + esc(srcTitle(sc)) + '">' +
+        srcSvg(sc.type) + esc(label) + "</button>";
+    });
+    var only = (r.sources || []).length === 1 ? r.sources[0] : null;
+    if (only && only.file){
+      chips.push('<span class="src-f mono" title="' + esc(only.file) + '">' + esc(only.file) + "</span>");
+    }
+    if (r.conflict){
+      chips.push('<span class="src-conf" title="The scan and the register disagree on the ' +
+        esc(r.conflict.field) + '. The scan is in force.">conflict</span>');
+    }
+    return chips.length ? '<span class="srcs">' + chips.join("") + "</span>"
+                        : '<span class="t-dim">&mdash;</span>';
   }
 
   /* ---------- column specs ---------- */
@@ -1116,12 +1496,11 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       { k:"Description", cls:"", get:function(r){ return '<span class="desc t-strong" title="' + esc(r.desc) + '">' + esc(r.desc) + "</span>"; } },
       { k:"Account",     cls:"", get:function(r){ return acctCell(r.account); } },
       { k:"Amount",      cls:"num", get:function(r){ return '<span class="amt mono ' + (r.amount < 0 ? "out" : "in") + '">' + money(r.amount) + "</span>"; } },
-      { k:"Uploaded by", cls:"", get:function(r){ return whoCell(r.upload.uploader, "System"); } },
-      { k:"Reviewed by", cls:"", get:function(r){ return whoCell(r.upload.reviewer, "Auto-approved"); } },
+      { k:"Source", cls:"", get:sourceCell },
       { k:"Project",     cls:"", get:projCell }
     ],
     check: [
-      { k:"Feed date", cls:"", get:function(r){
+      { k:"Posted date", cls:"", get:function(r){
           return '<span class="mono t-strong">' + esc(r.date) + '</span><span class="date-src">' + esc(r.dateSrc) + "</span>"; } },
       { k:"Check no.", cls:"", get:function(r){
           return r.checkNo ? '<span class="mono t-strong">#' + esc(r.checkNo) + "</span>"
@@ -1129,8 +1508,7 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       { k:"Payee",     cls:"", get:function(r){ return '<span class="t-strong">' + esc(r.payee) + "</span>"; } },
       { k:"Account",   cls:"", get:function(r){ return acctCell(r.account); } },
       { k:"Amount",    cls:"num", get:function(r){ return '<span class="amt mono out">' + money(r.amount) + "</span>"; } },
-      { k:"Uploaded by", cls:"", get:function(r){ return whoCell(r.upload.uploader, "System"); } },
-      { k:"Reviewed by", cls:"", get:function(r){ return whoCell(r.upload.reviewer, "Auto-approved"); } },
+      { k:"Source", cls:"", get:sourceCell },
       { k:"Project",     cls:"", get:projCell }
     ],
     /* Matches InvoiceFeedsPage column for column: select, expand, date, vendor, number,
@@ -1176,93 +1554,18 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     ]
   };
 
-  /* ---------- planted duplicates (ATLS-376) ----------
-     Re-uploads, so the Duplicates view has something true to show. Two shapes are planted on
-     purpose, because the second is the one that proves the rule:
-
-     1. Copies spread ACROSS uploads -- a second export of a month already ingested. The real
-        duplicate, and what the view exists to resolve.
-     2. A pair within ONE upload -- two genuine withdrawals the statement printed twice. The
-        view must NOT raise these, and planting a pair is the only way to see that it doesn't.
-
-     One copy in (1) is routed, because a copy that already became a project transaction is the
-     case the resolution has to handle honestly rather than the case it gets to ignore. */
-  function plantDuplicates(){
-    function reupload(src, suffix){
-      var u = {
-        uid: src.uid + "R", kind: src.kind,
-        file: src.file.replace(/\.(pdf|csv)$/i, suffix),
-        account: src.account,
-        committed: iso(new Date(Date.UTC(2026, monthOf(src.file), 28))),
-        uploader: pick(PEOPLE), reviewer: pick(PEOPLE),
-        sheetsTotal: src.sheetsTotal, sheetsRead: src.sheetsTotal,
-        runId: src.runId + 37, items: 0
-      };
-      uploads.push(u);
-      return u;
-    }
-
-    /* (1) a second export, for each of the two feeds that ship in v1 */
-    [{ list: bank, kind: "bank", prefix: "BF-", seq: 68000, take: 9, suffix: "_v2.pdf" },
-     { list: check, kind: "check", prefix: "CF-", seq: 78000, take: 5, suffix: "_rescan.pdf" }
-    ].forEach(function(spec){
-      var src = uploads.filter(function(u){ return u.kind === spec.kind; })[0];
-      /* Copied from rows that are NOT already routed, so the single routed member of each set
-         is the re-uploaded copy. That is what makes the guard's advice true: keeping the
-         earlier copy really does avoid the reversal. Sets where every copy is routed are a
-         real shape too, and the guard says something different for them. */
-      var originals = spec.list.filter(function(r){
-        return r.upload.uid === src.uid && r.claim !== "routed" && r.claim !== "matched";
-      }).slice(0, spec.take);
-      if (!originals.length) return;
-      var dst = reupload(src, spec.suffix);
-      originals.forEach(function(o, n){
-        var copy = {};
-        Object.keys(o).forEach(function(k){ copy[k] = o[k]; });
-        copy.id = spec.prefix + (spec.seq + n);
-        copy.upload = dst;
-        /* The re-uploaded copy is claimed on its own terms. The first is routed so the
-           transaction guard has something to guard. */
-        copy.claim = n === 0 ? "routed" : (o.project ? "pending" : "unclaimed");
-        copy.txn = copy.claim === "routed" ? "PT-" + (33000 + n) : null;
-        copy.status = "active";
-        spec.list.push(copy);
-        dst.items++;
-      });
-    });
-
-    /* (2) genuine twins -- one statement, one transaction that really happened twice */
-    var anchor = bank.filter(function(r){ return r.project && r.claim !== "routed"; })[0];
-    if (anchor){
-      var twin = {};
-      Object.keys(anchor).forEach(function(k){ twin[k] = anchor[k]; });
-      twin.id = "BF-69000";
-      twin.desc = anchor.desc;
-      twin.status = "active";
-      twin.txn = null;
-      twin.claim = anchor.claim;
-      bank.push(twin);
-      anchor.upload.items++;
-    }
-  }
-
   /* Opening the source document, and a cheque's own crop where one was cut. Both were rows naming
      a file, which is the least useful thing to do with a file: the name answers "which one" and
      nothing else, while the page answers whether the figures above are what it actually says. */
   /* The row's actions, in the bar under the header. Opening the document and correcting the row
      are the two things a person does to a feed line, so they sit together and above the facts. */
+  /* Opening the document is no longer an action: the document is already on screen, in the pane
+     beside the figures. What is left is what changes the row. */
   function actionBar(r){
-    var doc = r.id + "#doc", crop = r.id + "#crop";
-    var out = '<button class="btn" type="button" data-viewfile="' + doc + '" title="' +
-      esc(r.upload.file) + '">' + (viewingFile === doc ? "Hide file" : "View file") + "</button>";
-    if (r.kind === "check" && r.image){
-      out += '<button class="btn" type="button" data-viewfile="' + crop + '">' +
-        (viewingFile === crop ? "Hide scan" : "View scan") + "</button>";
-    }
-    out += '<span class="spacer"></span>';
+    var out = '<span class="spacer"></span>';
     /* While the form is open it owns Cancel and Save, so the bar does not offer a second way in. */
-    if (isAdmin && editing !== r.id){
-      out += '<button class="btn-dup" type="button" data-edit="' + r.id + '">Correct this row</button>';
+    if (editing !== r.id){
+      out += '<button class="btn-dup" type="button" data-edit="' + r.id + '">Edit</button>';
     }
     return out;
   }
@@ -1270,23 +1573,225 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
   /* Two different artifacts, so two different frames. The scan is the item cut from its own sheet,
      which for a cheque is the thing worth looking at; the pack is forty sheets of other people's
      cheques. */
-  function filePreview(r){
-    var doc = r.id + "#doc", crop = r.id + "#crop";
-    if (viewingFile !== doc && viewingFile !== crop) return "";
-    var isCrop = viewingFile === crop;
-    var sheet = 1 + (parseInt(r.id.slice(-2), 10) % 9);
-    return '<section><div class="filev"><div class="filev-h mono">' +
-        (isCrop ? esc(r.id) + " &middot; cut from sheet " + sheet : esc(r.upload.file)) + "</div>" +
-      '<div class="filev-p"' + (isCrop ? ' style="height:110px"' : "") + "><span>" +
-        (isCrop ? "the cheque itself"
-         : r.kind === "check" ? "sheet " + sheet + " of the pack" : "page " + sheet) +
-      "</span></div></div></section>";
+  /* Two different artifacts, so a switch rather than two buttons that hide each other: the scan
+     is the cheque cut from its own sheet, which for a cheque is the thing worth looking at; the
+     pack is forty sheets of other people's cheques, and the page is where the figure actually is.
+     A cheque that carries both opens on its own scan. */
+  /* What the pane can show is decided by the row's SOURCES, not by the upload it happens to
+     hang off: a check that only ever appeared in the register has no pack page to offer, even
+     though the pack it was filed under has a file name. */
+  function hasDoc(r){ return !!docSource(r); }
+  function regSource(r){
+    return (r.sources || []).filter(function(sc){ return sc.type === "registry"; })[0] || null;
+  }
+  function docSource(r){
+    return (r.sources || []).filter(function(sc){
+      return sc.type === "statement" || sc.type === "image";
+    })[0] || null;
+  }
+  /* A cheque opens on itself; anything else opens on the document it was read from, and a row
+     that only ever came from a register opens on that register line. */
+  function defaultArtifact(r){
+    if (r.kind === "check" && r.image) return r.id + "#crop";
+    if (hasDoc(r)) return r.id + "#doc";
+    return regSource(r) ? r.id + "#reg" : "";
   }
 
-  /* The form, or the button that opens it, or the reason there is neither. Admin only, and the
-     restriction is stated rather than implied by an absent control: a correction discards a
+  /* ---------- the document pane ----------
+     A check can carry three different things at once -- the cheque cut from its sheet, the pack
+     page it was cut from, and the client's register line -- and they are three different kinds of
+     artifact, not three pages of one. So they are segments, and each gets the view it deserves:
+     an image, a page, or the row as the CSV wrote it. */
+  function paneHtml(r){
+    if (r.kind === "invoice") return "";
+    var doc = r.id + "#doc", crop = r.id + "#crop", reg = r.id + "#reg";
+    var hasCrop = r.kind === "check" && r.image;
+    var rs = regSource(r), ds = docSource(r);
+    if (!hasDoc(r) && !hasCrop && !rs){
+      return '<div class="dpane-h"><span class="dpane-k">Source</span></div>' +
+        '<div class="dpane-none">No document behind this row. Its values were entered rather ' +
+        "than read.</div>";
+    }
+
+    var segs = [];
+    if (hasCrop) segs.push({ k:crop, label:"Scan" });
+    if (hasDoc(r)) segs.push({ k:doc, label:r.kind === "check" ? "Pack page" : "Statement" });
+    if (rs) segs.push({ k:reg, label:"Register" });
+    if (!segs.filter(function(x){ return x.k === viewingFile; }).length){
+      viewingFile = segs[0].k;
+    }
+    var on = viewingFile;
+
+    var sw = segs.length > 1
+      ? '<div class="dpane-sw">' + segs.map(function(x){
+          return '<button type="button" data-viewfile="' + x.k + '" aria-pressed="' +
+            (x.k === on) + '">' + x.label + "</button>";
+        }).join("") + "</div>"
+      : "";
+    var wide = '<button class="dpane-x" type="button" data-wide="1" aria-pressed="' + paneWide +
+      '" title="' + (paneWide ? "Shrink the file area" : "Expand the file area") +
+      '" aria-label="' + (paneWide ? "Shrink the file area" : "Expand the file area") + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' +
+      (paneWide ? '<path d="M9 4v5H4M15 20v-5h5M4 15h5v5M20 9h-5V4"/>'
+                : '<path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5"/>') + "</svg></button>";
+
+    var title = on === crop ? "Check scan"
+      : on === reg ? "Check register"
+      : (r.kind === "check" ? "Check pack" : "Statement");
+    var fileName = on === reg ? (rs && rs.file) : ((ds && ds.file) || (r.upload && r.upload.file));
+    var head = '<div class="dpane-h"><span class="dpane-k">' + title + "</span>" +
+      '<span class="dpane-f mono" title="' + esc(fileName || "") + '">' + esc(fileName || "") +
+      "</span>" + sw + wide + "</div>";
+
+    /* A register that arrived as a PDF is a document like any other: it gets the page view, on
+       the page this check is listed on. Only a CSV has no page to show. */
+    if (on === reg && rs.fmt === "pdf"){
+      return head + pageView("page", locNum(rs.locator), rs.pages || 1, "Listed on");
+    }
+
+    /* A CSV register: the table it is, with this check's row marked among the rest. */
+    if (on === reg) return head + csvView(r, rs, "register");
+
+    /* The cheque itself: one image, so no page navigation -- there is nothing to navigate to. */
+    if (on === crop){
+      return head +
+        '<div class="dpane-b"><div class="sheet-wrap">' +
+          '<div class="pg-sheet crop own">' +
+            '<div class="pg-n">' + esc(r.id) + " &middot; cut from " +
+              esc((ds && ds.locator) || "its sheet") + "</div>" +
+            '<div class="pg-paper crop"><span>the cheque itself</span></div>' +
+          "</div></div></div>";
+    }
+
+    /* The whole document, always: it opens at the page this row was read from and the rest of
+       the file is a scroll away in either direction. No view to choose, because "the page" and
+       "the file" were never two things -- one is where the other starts. */
+    /* A statement that arrived as a CSV is a table too -- and this was the bug worth fixing:
+       it was being drawn as thirteen ruled pages, none of which exist. */
+    if (ds && ds.fmt === "csv") return head + csvView(r, ds, "statement");
+
+    var where = (ds && ds.locator) || (r.kind === "check" ? "sheet 1" : "page 1");
+    var unit = r.kind === "check" ? "sheet" : "page";
+    var own = locNum(where);
+    return head + pageView(unit, own, Math.max(own, (r.upload && r.upload.pagesTotal) || 1));
+  }
+
+  function locNum(locator){
+    return parseInt(((locator || "").match(/\d+/) || ["1"])[0], 10) || 1;
+  }
+
+  /* ---------- a file that is a table ----------
+     A CSV has no pages to turn, so it is shown as what it is: the header it declares and the rows
+     it holds, read-only, with the row this feed line came from marked and scrolled to. Filler
+     rows are derived from their own index, so the table is the same table on every render. */
+  function dr(i, n){ return ((i * 2654435761) % 1000003) % n; }
+  function fillDate(sample, i){
+    var day = 1 + dr(i * 3 + 1, 28);
+    return sample.slice(0, 8) + ("0" + day).slice(-2);
+  }
+  function fillAmt(i){
+    var v = (dr(i * 7 + 3, 1800000) + 2500) / 100;
+    return (dr(i, 10) < 3 ? "" : "-") + v.toFixed(2);
+  }
+  function csvView(r, src, kind){
+    var total = src.total || 120;
+    var own = locNum(src.locator);
+    var cols = kind === "register"
+      ? ["Date", "Check no.", "Payee", "Amount", "Memo", "GL code"]
+      : ["Date", "Description", "Amount", "Balance"];
+    var ownCells = kind === "register"
+      ? [r.date, r.checkNo || "", r.payee, r.amount.toFixed(2), r.memo || "", r.glHint || ""]
+      : [r.date, r.desc, r.amount.toFixed(2),
+         (r.meta && r.meta.running_balance != null) ? String(r.meta.running_balance) : ""];
+
+    var body = "";
+    for (var i = 1; i <= total; i++){
+      var cells = i === own ? ownCells : (kind === "register"
+        ? [fillDate(r.date, i), String(1000 + dr(i * 5, 3800)), PAYEES[dr(i, PAYEES.length)],
+           fillAmt(i), MEMOS[dr(i * 2, MEMOS.length)], GL_HINTS[dr(i * 2, GL_HINTS.length)]]
+        : [fillDate(r.date, i), DESCS[dr(i, DESCS.length)], fillAmt(i),
+           (200000 + dr(i * 11, 180000) / 100).toFixed(2)]);
+      body += '<tr class="' + (i === own ? "own" : "") + '" id="pg-' + i + '">' +
+        '<td class="rn">' + i + "</td>" +
+        cells.map(function(c, ci){
+          return '<td' + (ci >= cols.length - 2 && kind !== "register" ? ' class="num"' : "") + ">" +
+            esc(String(c)) + "</td>";
+        }).join("") + "</tr>";
+    }
+    var verb = kind === "register" ? "Listed on" : "Read on";
+    var bar = '<div class="dpane-nav"><span class="cnt mono">' + total + " rows</span>" +
+      '<button class="toown" type="button" data-toown="1">' + verb + " row " + own + "</button></div>";
+    return bar + '<div class="dpane-b csv-wrap" id="paneFilm"><table class="csv"><thead><tr>' +
+      '<th class="rn">#</th>' + cols.map(function(c){ return "<th>" + c + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + body + "</tbody></table></div>";
+  }
+
+  /* One page view, whatever the file is: a statement, a pack of cheque sheets, or a register
+     that happens to be a PDF. They differ in what they hold, not in how a page is read. */
+  function pageView(unit, own, pages, verb){
+    /* The fact, which is also the way back to it once you have scrolled off. */
+    var bar = '<div class="dpane-nav"><span class="cnt mono">' + pages + " " + unit +
+      (pages === 1 ? "" : "s") + "</span>" +
+      '<button class="toown" type="button" data-toown="1">' + (verb || "Read on") + " " + unit + " " + own + "</button>" +
+      "</div>";
+    var film = "";
+    for (var i = 1; i <= pages; i++){
+      film += '<div class="pg-sheet' + (i === own ? " own" : "") + '" data-pg="' + i + '" id="pg-' + i + '">' +
+        '<div class="pg-n">' + unit + " " + i +
+          (i === own ? '<span class="pg-own">this row was read here</span>' : "") + "</div>" +
+        '<div class="pg-paper"><span>' + unit + " " + i + " of " + pages + "</span></div></div>";
+    }
+    return bar + '<div class="dpane-b film-wrap"><div class="film" id="paneFilm">' + film + "</div></div>";
+  }
+
+  /* Rendered on its own so switching artifact or view does not rebuild the left-hand column and
+     throw away where the reader had scrolled to in it. */
+  function renderPane(){
+    if (!drawerRow) return;
+    $("d-pane").innerHTML = paneHtml(drawerRow);
+    toOwnPage(false);
+  }
+
+  /* The marked page, brought into view rather than left to be scrolled to. Instant on open --
+     a document that animates itself into place on every row is a document you wait for. */
+  function toOwnPage(smooth){
+    var film = $("paneFilm");
+    if (!film) return;
+    var own = film.querySelector(".own");
+    if (!own) return;
+    /* A table's header is sticky, so scrolling the row to the top of the box puts it under the
+       header rather than in view. The offset is the header's own height. */
+    var head = film.querySelector("thead");
+    var pad = head ? head.getBoundingClientRect().height + 10 : 14;
+    var dy = own.getBoundingClientRect().top - film.getBoundingClientRect().top - pad;
+    if (smooth && film.scrollBy) film.scrollBy({ top:dy, behavior:"smooth" });
+    else film.scrollTop += dy;
+  }
+
+  /* A lens rather than a zoom control: a reader checking one figure wants that figure bigger for
+     a second, not a new zoom level to undo afterwards. It shows the same ruling at twice the
+     size, offset so the point under the cursor stays under the cursor. */
+  var LOUPE = 190, LOUPE_Z = 2;
+  function moveLoupe(e){
+    var lp = $("loupe");
+    var paper = e.target && e.target.closest ? e.target.closest(".pg-paper") : null;
+    if (!paper || !$("drawer").classList.contains("open")){ lp.classList.remove("on"); return; }
+    var rect = paper.getBoundingClientRect();
+    var x = e.clientX - rect.left, y = e.clientY - rect.top;
+    lp.style.left = (e.clientX - LOUPE / 2) + "px";
+    lp.style.top = (e.clientY - LOUPE / 2) + "px";
+    lp.style.backgroundPosition =
+      (LOUPE / 2 - (x + 10) * LOUPE_Z) + "px " + (LOUPE / 2 - (y + 26) * LOUPE_Z) + "px";
+    lp.classList.add("on");
+  }
+  function hideLoupe(){ $("loupe").classList.remove("on"); }
+
+  /* The form, or the button that opens it. An edit is not a small thing -- it discards a
      categorisation someone may have set by hand, un-books a match in another account, and leaves a
-     close short a transaction until the next pipeline run. */
+     close short a transaction until the next pipeline run -- so the panel says so where the figures
+     are, rather than leaving it to be discovered afterwards. (Roles do not exist in the system yet,
+     so nothing here is gated on one.) */
   function editBlock(r){
     if (editing !== r.id) return "";
 
@@ -1305,7 +1810,7 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
 
     var steps = teardownOf(r);
     var td = steps.length
-      ? '<div class="td"><div class="td-k">Saving discards</div><ul>' +
+      ? '<div class="td ed-wide"><div class="td-k">Saving discards</div><ul>' +
         steps.map(function(s){ return "<li>" + s + "</li>"; }).join("") + "</ul>" +
         '<p class="td-after">' + (r.kind === "check"
           ? "The bank line keeps its transaction and goes back to the categorisation queue."
@@ -1341,13 +1846,13 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
         '<input id="ed-acct" class="mono" type="text" value="' + esc(r.account.label) + '" disabled>' +
         '<span class="ed-lock">Moving a row to another account changes its ledger, its claim window ' +
         "and its close. That is a move, not a correction.</span></div>" +
-      '<div class="ed-f"><label for="ed-reason">Reason (required)</label>' +
+      '<div class="ed-f ed-wide"><label for="ed-reason">Reason (required)</label>' +
         '<input id="ed-reason" type="text" placeholder="e.g. decimal misread from the scan" value="' +
         esc(editForm.reason) + '" data-ed="reason"></div>' +
       td +
       '<div class="ed-acts"><button class="btn" type="button" data-edcancel="1">Cancel</button>' +
         '<button class="btn-dup" type="button" data-edsave="' + r.id + '"' +
-        (editDirty(r) && editForm.reason.trim() ? "" : " disabled") + ">Save correction</button></div>" +
+        (editDirty(r) && editForm.reason.trim() ? "" : " disabled") + ">Save changes</button></div>" +
       "</div>";
   }
 
@@ -1418,69 +1923,6 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     r.awaitingRebuild = true;
   }
 
-  /* ---------- duplicate sets, computed when the view is opened ----------
-     Never stored. Feed values are correctable by an admin, so a stored finding would be stale
-     the moment someone fixes a misread amount; recomputing is correct by construction and the
-     cache-invalidation problem never exists.
-
-     Only the text needs folding. A date is a date and an amount is a number, so two rows that
-     differ only in how a figure was printed cannot both be here in the first place. */
-  function dupeText(r){
-    return (r.kind === "check" ? (r.payee || "") + " " + (r.checkNo || "") : (r.desc || ""))
-      .trim().toLowerCase().replace(/\s+/g, " ");
-  }
-  function dupeKey(r){
-    return [r.date, r.amount.toFixed(2), dupeText(r)].join("\u001f");
-  }
-
-  /* `(set, ...)` for the rows in hand, commonest first. A set is reported only where copies
-     EXCEED what any single upload accounts for:
-
-       the genuine count is the most copies one upload contributed.
-
-     A statement showing a transaction twice is evidence it happened twice; two statements each
-     showing it once is evidence it happened once and was ingested twice. Without that rule the
-     view raises every genuine pair of identical withdrawals, which is how a feature built to
-     stop double-counting starts telling people to delete real money. */
-  function duplicateSets(rows){
-    var by = Object.create(null);
-    rows.forEach(function(r){
-      /* An excluded row has left the register, so it leaves the comparison too -- which is
-         also what makes resolving a set remove it from this list. */
-      if (r.status !== "active") return;
-      var k = dupeKey(r);
-      (by[k] = by[k] || []).push(r);
-    });
-    var out = [];
-    Object.keys(by).forEach(function(k){
-      var group = by[k];
-      if (group.length < 2) return;
-      group.sort(function(a, b){
-        return a.upload.committed < b.upload.committed ? -1
-             : a.upload.committed > b.upload.committed ? 1
-             : (a.id < b.id ? -1 : 1);
-      });
-      var perUpload = Object.create(null);
-      group.forEach(function(r){ perUpload[r.upload.uid] = (perUpload[r.upload.uid] || 0) + 1; });
-      var genuine = Math.max.apply(null, Object.keys(perUpload).map(function(u){ return perUpload[u]; }));
-      if (group.length - genuine < 1) return;
-      out.push({ key: k, rows: group, genuine: genuine, surplus: group.length - genuine });
-    });
-    out.sort(function(a, b){
-      if (b.surplus !== a.surplus) return b.surplus - a.surplus;
-      return a.rows[0].date < b.rows[0].date ? -1 : 1;
-    });
-    return out;
-  }
-
-  /** Every other live copy of this row, for the drawer. Includes genuine twins, which the
-      view deliberately does not raise but a person looking at one row should still see. */
-  function copiesOf(r){
-    var list = r.kind === "check" ? check : r.kind === "bank" ? bank : [];
-    var k = dupeKey(r);
-    return list.filter(function(o){ return o !== r && o.status === "active" && dupeKey(o) === k; });
-  }
-
   /* ---------- state ---------- */
   var view = "bank", page = 1, per = 25;
   /* Which invoice feeds are expanded. Keyed by feed id, not row index, so the panels
@@ -1491,85 +1933,222 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
      the CSV", resolved by the backend) or PARTLY (explicit line ids) -- never both. */
   var sel = { whole:{}, partial:{} };
   var pageRows = [];
+  /* The date filter's value, its menu, and the range being built in Custom range but not yet
+     applied -- held rather than pushed straight through, so choosing a range costs one render
+     and the menu has something unambiguous to Apply. */
+  /* The chosen account: "" is the un-chosen state the pivoted tabs open in, "all" is a
+     deliberate look across accounts, anything else is one account's id. */
+  var acctValue = "", acctOpen = false, acctQuery = "", acctHi = 0;
+  var dateVal = { from:"", to:"" };
+  var dateOpen = false, dateCustom = false, draft = { from:"", to:"" };
   var arrived = "";            /* ?feed=<id> -- the row a link landed on, outlined */
   var exporting = false, exportedNote = "";
-  /* Duplicate resolution. `keep` holds which copy a reviewer chose to survive, keyed by the
-     set rather than by row, so the choice follows the set through a re-render. */
-  /* Admin correction. `editing` holds the feed id whose drawer is in edit mode, so opening a
-     different row closes the form rather than carrying a half-typed value onto someone else's. */
-  var isAdmin = true;
+  /* `editing` holds the feed id whose panel is in edit mode, so opening a different row closes
+     the form rather than carrying a half-typed value onto someone else's. */
   var editing = null;
   var editForm = null;
-  /* Which row has its file open. Reading a document is not an admin matter, so this is the one
-     drawer control that does not check the role. */
+  /* Which artifact the document pane is showing, and which page of it is in view. */
   var viewingFile = null;
+  /* Whether the file area has been expanded over the figures. */
+  var paneWide = false;
 
-  var showDupes = false;
-  var keep = Object.create(null);
-  /* The sets as last rendered, so a click can address one by position. */
-  var dupeSets = [];
-  var dupesApply = function(){ return showDupes && (view === "bank" || view === "check"); };
   var $ = function(id){ return document.getElementById(id); };
 
   function source(){
     return view === "bank" ? bank : view === "check" ? check : invoice;
   }
 
+  /* Bank and check feeds are pivoted by account: until one is chosen the tab shows nothing,
+     because "every account at once" is not a view anyone reconciles against. Invoices carry no
+     capital account, so the tab that holds them is never gated. */
+  function needsAccount(){
+    return (view === "bank" || view === "check") && !acctValue;
+  }
+
   function filtered(){
     var q = $("q").value.trim().toLowerCase();
-    var fa = $("f-account").value, fp = $("f-project").value, fc = $("f-claim").value;
+    var fa = acctValue;
+    /* The control is per tab and absent on checks, so its value is applied only where it shows:
+       a filter nobody can see is a trap. */
+    var from = view === "check" ? "" : dateVal.from;
+    var to = view === "check" ? "" : dateVal.to;
     return source().filter(function(r){
-      /* Invoice feeds carry no capital account, so the Account filter cannot apply to
-         them; the control is disabled while that tab is open rather than silently
-         returning nothing. */
-      if (fa && (!r.account || r.account.id !== fa)) return false;
-      if (fp && (!r.project || r.project.id !== fp)) return false;
+      /* "all" is a deliberate look across accounts. An empty value is not a filter at all: it
+         is the un-chosen state, and the pivoted tabs render nothing while it holds. A bill is
+         vendor-scoped rather than account-scoped, so the pivot does not reach that tab -- and
+         must not quietly empty it when an account is left selected from another one. */
+      if (view !== "invoice" && fa && fa !== "all" &&
+          (!r.account || r.account.id !== fa)) return false;
       /* The invoice register is accepted invoices only (ATLS-316). */
       if (view === "invoice" && r.outcome === "excluded") return false;
-      if (fc && r.claim !== fc) return false;
+      /* Each tab filters on its own primary date -- transaction date for a bank line, posted
+         date for a check, invoice date for a bill -- which is `date` in all three. */
+      if (from && r.date < from) return false;
+      if (to && r.date > to) return false;
       if (!q) return true;
       var hay = [r.id, r.desc || "", r.payee || "", r.checkNo || "", r.vendor || "", r.no || "",
-                 (r.upload ? r.upload.file : ""), r.account ? r.account.label : "",
-                 r.upload.uploader.name, r.upload.reviewer ? r.upload.reviewer.name : "auto"];
+                 r.memo || "", (r.upload ? r.upload.file : ""), r.account ? r.account.label : "",
+                 (r.sources || []).map(function(sc){ return sc.file || "manual"; }).join(" "),
+                 r.upload ? r.upload.uploader.name : "",
+                 (r.upload && r.upload.reviewer) ? r.upload.reviewer.name : "auto"];
       return hay.join(" ").toLowerCase().indexOf(q) > -1;
     });
   }
 
-  function renderRail(){
-    /* Claim statistics are BANK + CHECK only -- invoices are not claimed, and counting an
-       unclaimable row as "unclaimed" would invent a backlog that cannot be worked. */
-    var all = bank.concat(check);
-    var claimed = all.filter(function(r){ return r.claim !== "unclaimed"; }).length;
-    var uncl = all.length - claimed;
-    /* Computed here the same way the view computes it, from the same function, so the tile and
-       the table can never disagree about how many there are. */
-    var dupB = duplicateSets(bank), dupC = duplicateSets(check);
-    var dupSets = dupB.length + dupC.length;
-    var dupSurplus = dupB.concat(dupC).reduce(function(n, s){ return n + s.surplus; }, 0);
-    var tiles = [
-      { k:"Feeds in system", v:(bank.length + check.length + invoice.length).toLocaleString(),
-        n:"<b>" + bank.length + "</b> bank &middot; <b>" + check.length + "</b> check &middot; <b>" +
-          invoice.length + "</b> invoice", tone:"var(--accent)" },
-      { k:"Claimed by a project", v:claimed.toLocaleString(),
-        n:"across <b>" + PROJECTS.length + "</b> open closes &middot; bank + check only", tone:"var(--ok)" },
-      { k:"Unclaimed", v:uncl.toLocaleString(),
-        n:"outside every project window &middot; invoices are not claimed", tone:"var(--warn)" },
-      /* Surplus, not copies: a transaction that genuinely happened twice has two rows and
-         nothing to resolve, and counting those would invent a backlog. Bank + check only;
-         invoice duplicates are v2. */
-      { k:"Duplicate copies", v:dupSurplus.toLocaleString(),
-        n:"in <b>" + dupSets + "</b> " + (dupSets === 1 ? "set" : "sets") +
-          " &middot; bank + check", tone:"var(--warn)" }
-    ];
-    $("rail").innerHTML = tiles.map(function(t){
-      return '<div class="stat" style="--tone:' + t.tone + '"><div class="stat-k">' + t.k +
-        '</div><div class="stat-v mono">' + t.v + '</div><div class="stat-n">' + t.n + "</div></div>";
-    }).join("");
+  /* ---------- the date filter (DateRangeFilter.tsx + periodPresets.ts) ----------
+     A port of the review page's control, rule for rule: candidate groups at every unit, quarters
+     and years only on a month-aligned span, entries dropped where they repeat the whole span or a
+     finer group's range, a group kept only at 2-15 entries, and at most the two finest -- listed
+     coarsest first. Here the span is the one the loaded feed covers rather than a project period,
+     because a feed is not bounded by a close. */
+  var MONTHS = ["January","February","March","April","May","June","July","August","September",
+                "October","November","December"];
+  function dparse(x){ var a = x.split("-"); return new Date(Date.UTC(+a[0], +a[1] - 1, +a[2])); }
+  function dstr(d){ return d.toISOString().slice(0, 10); }
+  function dAddDays(d, n){ return new Date(d.getTime() + n * 86400000); }
+  function dAddMonths(d, n){
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, d.getUTCDate()));
+  }
+  function dMonthStart(d){ return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
+  function dMonthEnd(d){ return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)); }
+  function dWeekStart(d){ return dAddDays(d, -(((d.getUTCDay() + 6) % 7))); }  /* Monday */
+  function mon(d){ return MONTHS[d.getUTCMonth()].slice(0, 3); }
+  function fmtDay(d){ return mon(d) + " " + d.getUTCDate() + ", " + d.getUTCFullYear(); }
+  function fmtShort(d){ return mon(d) + " " + d.getUTCDate(); }
+  function sameDay(a, b){ return a.getTime() === b.getTime(); }
+
+  var UNITS = ["day", "week", "month", "quarter", "year"];
+  var UNIT_LABEL = { day:"Days", week:"Weeks", month:"Months", quarter:"Quarters", year:"Years" };
+
+  function walkUnit(unit, start, end){
+    var first, step;
+    if (unit === "day"){ first = start; step = function(d){ return dAddDays(d, 1); }; }
+    else if (unit === "week"){ first = dWeekStart(start); step = function(d){ return dAddDays(d, 7); }; }
+    else if (unit === "month"){ first = dMonthStart(start); step = function(d){ return dAddMonths(d, 1); }; }
+    /* Quarters and years are cut from the span's start, not from January, so an Apr-Mar year
+       divides into four clean quarters instead of five clamped calendar ones. */
+    else if (unit === "quarter"){ first = start; step = function(d){ return dAddMonths(d, 3); }; }
+    else { first = start; step = function(d){ return dAddMonths(d, 12); }; }
+
+    var out = [], cursor = first;
+    while (cursor <= end && out.length <= 1000){
+      var wholeTo = dAddDays(step(cursor), -1);
+      out.push({
+        from: cursor < start ? start : cursor,
+        to: wholeTo > end ? end : wholeTo,
+        wholeFrom: cursor, wholeTo: wholeTo
+      });
+      cursor = step(cursor);
+    }
+    return out;
+  }
+
+  function entryLabel(unit, e, withYear){
+    if (unit === "day") return fmtDay(e.from);
+    if (unit === "week"){
+      return sameDay(e.from, e.to) ? fmtDay(e.from) : fmtShort(e.from) + " \u2013 " + fmtDay(e.to);
+    }
+    if (unit === "month"){
+      return MONTHS[e.wholeFrom.getUTCMonth()] + (withYear ? " " + e.wholeFrom.getUTCFullYear() : "");
+    }
+    /* Month-named, never numbered: right under every fiscal convention because it asserts none. */
+    var a = e.wholeFrom, b = e.wholeTo;
+    return a.getUTCFullYear() === b.getUTCFullYear()
+      ? mon(a) + " \u2013 " + mon(b) + " " + b.getUTCFullYear()
+      : mon(a) + " " + a.getUTCFullYear() + " \u2013 " + mon(b) + " " + b.getUTCFullYear();
+  }
+
+  function buildPresets(startStr, endStr){
+    if (!startStr || !endStr || startStr > endStr) return [];
+    var start = dparse(startStr), end = dparse(endStr);
+    var withYear = true;
+    var monthAligned = sameDay(start, dMonthStart(start)) && sameDay(end, dMonthEnd(end));
+    var seen = { }; seen[startStr + "|" + endStr] = true;
+    var qualifying = [];
+
+    UNITS.forEach(function(unit){
+      if ((unit === "quarter" || unit === "year") && !monthAligned) return;
+      var presets = [];
+      walkUnit(unit, start, end).forEach(function(e){
+        var key = dstr(e.from) + "|" + dstr(e.to);
+        if (seen[key]) return;
+        var partial = !sameDay(e.from, e.wholeFrom) || !sameDay(e.to, e.wholeTo);
+        presets.push({
+          key: unit + ":" + key,
+          label: entryLabel(unit, e, withYear) + (partial ? " (partial)" : ""),
+          detail: partial ? fmtShort(e.from) + " \u2013 " + fmtShort(e.to) : "",
+          from: dstr(e.from), to: dstr(e.to)
+        });
+      });
+      /* One entry repeats "All dates"; more than fifteen is a scroll. */
+      if (presets.length < 2 || presets.length > 15) return;
+      presets.forEach(function(x){ seen[x.from + "|" + x.to] = true; });
+      qualifying.push({ unit:unit, label:UNIT_LABEL[unit], presets:presets });
+    });
+
+    /* The two finest that qualify, shown coarsest first. */
+    return qualifying.slice(0, 2).reverse();
+  }
+
+  function dateSpan(){
+    var rows = source(), lo = "", hi = "";
+    rows.forEach(function(r){
+      if (!r.date) return;
+      if (!lo || r.date < lo) lo = r.date;
+      if (!hi || r.date > hi) hi = r.date;
+    });
+    return { from:lo, to:hi };
+  }
+
+  function dateLabel(){
+    if (!dateVal.from && !dateVal.to) return "All dates";
+    if (dateVal.from && !dateVal.to) return "From " + fmtDay(dparse(dateVal.from));
+    if (!dateVal.from && dateVal.to) return "Until " + fmtDay(dparse(dateVal.to));
+    if (dateVal.from === dateVal.to) return "Only " + fmtDay(dparse(dateVal.from));
+    return fmtDay(dparse(dateVal.from)) + " \u2013 " + fmtDay(dparse(dateVal.to));
+  }
+
+  function renderDateFilter(){
+    var filtered_ = !!(dateVal.from || dateVal.to);
+    $("dateFilter").classList.toggle("on", filtered_);
+    $("drLabel").textContent = dateLabel();
+    $("drClear").hidden = !filtered_;
+    $("drTrigger").setAttribute("aria-expanded", String(dateOpen));
+    /* Which date each tab filters on, said where it is read rather than as a bar label. */
+    $("drTrigger").title = "Filter by " +
+      (view === "bank" ? "transaction date" : view === "invoice" ? "invoice date" : "posted date");
+    $("drMenu").hidden = !dateOpen;
+    if (!dateOpen) return;
+
+    var span = dateSpan();
+    var item = function(key, text, detail, on){
+      return '<button class="dr-i" type="button" role="menuitemradio" aria-checked="' + on +
+        '" data-dr="' + key + '"><span>' + esc(text) + "</span>" +
+        (detail ? '<span class="dr-d">' + esc(detail) + "</span>" : "") + "</button>";
+    };
+    /* Custom first: nearest the trigger, so exact dates never sit behind a scroll past shortcuts. */
+    var html = item("custom", "Custom range", "", dateCustom);
+    if (dateCustom){
+      html += '<div class="dr-cust">' +
+        '<input type="date" id="dr-f" value="' + esc(draft.from) + '" aria-label="From date">' +
+        '<input type="date" id="dr-t" value="' + esc(draft.to) + '" aria-label="To date">' +
+        '<button class="dr-apply" type="button" data-dr="apply"' +
+        (draft.from || draft.to ? "" : " disabled") + ">Apply</button></div>";
+    }
+    html += item("all", "All dates", "", !dateVal.from && !dateVal.to);
+    buildPresets(span.from, span.to).forEach(function(g){
+      html += '<div class="dr-g">' + g.label + "</div>";
+      g.presets.forEach(function(ps){
+        html += item("p:" + ps.from + "|" + ps.to, ps.label, ps.detail,
+          dateVal.from === ps.from && dateVal.to === ps.to);
+      });
+    });
+    $("drMenu").innerHTML = html;
   }
 
   /* ---------- the invoice detail panel ----------
-     Rendered INLINE, under its own row, rather than in the drawer: the row's columns are the
-     context you read the lines against, and a drawer covers them. Four blocks, as shipped:
+     Rendered INLINE, under its own row, rather than in a modal: the row's columns are the
+     context you read the lines against, and a modal covers them. Four blocks, as shipped:
      invoice-level fields, tax as printed, the per-line grid, and one line naming the total. */
   var LINE_COLUMNS = [
     { key:"ord", label:"#", num:true }, { key:"page", label:"Pg", num:true },
@@ -1751,135 +2330,68 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     set(); requestAnimationFrame(set);
   }
 
-  /* ---------- the duplicates view ----------
-     Grouped, because the decision cannot be made one row at a time: choosing which copy
-     survives means seeing the others. What every copy shares is hoisted into the set header, so
-     the rows carry only what the choice turns on -- when it arrived, from which file, and
-     whether anything downstream already depends on it. */
-  function renderDupes(){
-    var sets = duplicateSets(filtered());
-    var gate = $("dupeGate");
-    gate.hidden = isAdmin;
-    if (!isAdmin){
-      gate.innerHTML = "Resolving a duplicate is limited to admins. Excluding a copy discards the " +
-        "project transaction built on it, its matches and its ledger history, the same teardown a " +
-        "correction runs, so it takes the same gate. The sets are shown here because noticing one " +
-        "and fixing it are different jobs.";
-    }
-    var cols = [
-      { k:"Keep", cls:"" }, { k:"Committed", cls:"" }, { k:"Source file", cls:"" },
-      { k:"Reviewed by", cls:"" }, { k:"Amount", cls:"num" }, { k:"Project", cls:"" },
-      { k:"Status", cls:"" }
-    ];
-    $("thead").innerHTML = "<tr>" + cols.map(function(c){
-      return '<th scope="col" class="' + c.cls + '">' + c.k + "</th>";
-    }).join("") + "</tr>";
+  /* ---------- the account combobox ----------
+     The list names accounts and nothing else. Counts and last-activity dates were a second
+     reading of the register printed above the register itself, and the account someone opens is
+     the account they are working on, not the one with the most rows. */
+  function acctById(id){ return ACCOUNTS.filter(function(a){ return a.id === id; })[0]; }
 
-    if (!sets.length){
-      $("tbody").innerHTML = '<tr><td colspan="' + cols.length + '"><div class="dup-none">' +
-        "<b>No duplicate copies in these feeds.</b><br>Every row that reads alike is accounted " +
-        "for by a single upload, so each one is a transaction that genuinely happened more than once." +
-        "</div></td></tr>";
-      $("pinfo").innerHTML = "No duplicates";
-      $("pnav").innerHTML = "";
-      return;
-    }
+  function acctTriggerLabel(){
+    if (acctValue === "all") return "All accounts";
+    var a = acctById(acctValue);
+    return a ? a.label + " \u2022\u2022" + a.mask : "Choose an account";
+  }
 
-    var all = filtered();
-    dupeSets = sets;
-    var html = sets.map(function(s, si){
-      var first = s.rows[0];
-      var kept = keep[s.key] || first.id;
-      var dropping = s.rows.filter(function(r){ return r.id !== kept; });
-      var routed = dropping.filter(function(r){ return r.claim === "routed" || r.claim === "matched"; });
+  function acctOptions(){
+    var q = acctQuery.trim().toLowerCase();
+    var opts = ACCOUNTS.filter(function(a){
+      return !q || (a.label + " " + a.mask).toLowerCase().indexOf(q) > -1;
+    }).map(function(a){
+      return {
+        id: a.id,
+        name: esc(a.label) + ' <span class="mask mono">&bull;&bull;' + a.mask + "</span>"
+      };
+    });
+    /* Every account at once is a real need and a bad default, so it is last and drawn as the
+       lesser option rather than as one more account. */
+    if (!q || "all accounts".indexOf(q) > -1) opts.push({ id:"all", all:true, name:"All accounts" });
+    return opts;
+  }
 
-      var head = '<tr class="grp"><td colspan="' + cols.length + '"><div class="grp-in">' +
-        '<span class="dup-what">' + esc(first.date) + " &middot; " + money(first.amount) + " &middot; " +
-          esc(first.kind === "check" ? first.payee : first.desc) + "</span>" +
-        '<span class="grp-n">' + (first.account ? esc(first.account.label) : "") + "</span>" +
-        '<span class="dup-why">' + s.rows.length + " copies &middot; " + s.genuine +
-          " genuine &middot; " + s.surplus + " surplus</span>" +
-        "</div></td></tr>";
-
-      var body = s.rows.map(function(r){
-        var isKeep = r.id === kept;
-        var idx = all.indexOf(r);
-        return '<tr tabindex="0" data-i="' + idx + '" class="' + (isKeep ? "dup-keep" : "dup-drop") + '">' +
-          '<td><div class="dup-pick"><input type="radio" name="keep-' + si + '"' +
-            (isKeep ? " checked" : "") + (isAdmin ? "" : " disabled") +
-            ' data-set="' + si + '" data-row="' + r.id + '"' +
-            ' aria-label="Keep ' + r.id + '"></div></td>' +
-          '<td><div class="mono t-strong" style="font-size:12.5px">' + r.upload.committed + "</div>" +
-            '<div class="mono t-dim" style="font-size:11px">' + r.id + " &middot; run " + r.upload.runId + "</div></td>" +
-          '<td><span class="t-dim mono">' + esc(r.upload.file) + "</span></td>" +
-          "<td>" + whoCell(r.upload.reviewer, "Auto-approved") + "</td>" +
-          '<td class="num"><span class="amt mono ' + (r.amount < 0 ? "out" : "in") + '">' +
-            money(r.amount) + "</span></td>" +
-          "<td>" + projCell(r) + (r.txn ? ' <span class="mono t-dim" style="font-size:11px">' + r.txn + "</span>" : "") + "</td>" +
-          '<td><span class="t-dim" style="font-size:12px">Active</span></td>' +
-          "</tr>";
-      }).join("");
-
-      /* The transaction guard. Excluding a feed row does not unmake the project transaction it
-         already became, so the control names it and says what is left to do rather than
-         reporting a resolution that only half happened. */
-      /* How many copies in the whole set are already transactions, not just the ones being
-         dropped. With exactly one, the way out is to keep that one and drop the rest; with
-         more, every choice reverses something and saying otherwise would be false comfort.
-         (The escape is always the routed row itself, so the sentence says "it" rather than
-         naming the row a second time in the same breath.) */
-      var routedInSet = s.rows.filter(function(o){
-        return o.claim === "routed" || o.claim === "matched";
-      });
-      var warn = routed.length
-        ? '<span class="dup-warn"><b>' +
-          (routedInSet.length === 1
-            ? "This copy is already a transaction."
-            : "Every copy here is already a transaction.") +
-          "</b> Excluding " + '<span class="mono">' + routed[0].id + '</span> hides the feed row, but ' +
-          '<span class="mono">' + routed[0].txn + "</span> stays in " +
-          esc(routed[0].project ? routed[0].project.name : "its project") +
-          " and has to be reversed there. " +
-          (routedInSet.length === 1
-            ? "Keep it instead and nothing needs reversing."
-            : "Whichever copy you keep, a transaction has to be reversed in its close.") +
-          "</span>"
-        : "";
-      var says = routed.length
-        ? ""
-        : "Excluding <b>" + dropping.length + (dropping.length === 1 ? " copy" : " copies") +
-          "</b>. Nothing downstream depends on " +
-          dropping.map(function(r){ return r.id; }).join(", ") + " yet, so this is a clean resolve.";
-
-      /* Without the action there is only the guard left to say, and a set with no routed copy has
-         nothing set-specific at all, so it gets no footer rather than an empty one. */
-      var act = isAdmin
-        ? '<tr class="dup-act"><td colspan="' + cols.length + '">' + warn +
-          '<div class="dup-act-in"><div class="dup-says">' + says + "</div>" +
-          '<button class="btn-dup' + (routed.length ? " danger" : "") + '" type="button" data-resolve="' +
-            si + '">' +
-            (routed.length ? "Exclude and flag the transaction" : "Exclude the copy, keep " + kept) +
-          "</button></div></td></tr>"
-        : warn
-          ? '<tr class="dup-act"><td colspan="' + cols.length + '">' + warn + "</td></tr>"
-          : "";
-
-      return head + body + act;
+  function acctListHtml(){
+    var opts = acctOptions();
+    if (!opts.length) return '<div class="cb-none">No account matches that.</div>';
+    return opts.map(function(o, i){
+      return '<button class="cb-o' + (o.all ? " all" : "") + (i === acctHi ? " hi" : "") +
+        '" type="button" role="option" aria-selected="' + (acctValue === o.id) +
+        '" data-acct="' + o.id + '"><span class="cb-n">' + o.name + "</span></button>";
     }).join("");
+  }
 
-    $("tbody").innerHTML = html;
-
-    var copies = sets.reduce(function(n, s){ return n + s.rows.length; }, 0);
-    var surplus = sets.reduce(function(n, s){ return n + s.surplus; }, 0);
-    $("pinfo").innerHTML = "<b>" + sets.length + "</b> " + (sets.length === 1 ? "set" : "sets") +
-      " &middot; <b>" + copies + "</b> copies &middot; <b>" + surplus + "</b> surplus to resolve";
-    $("pnav").innerHTML = "";
-    $("fnote").textContent = "Computed on load, not stored";
+  function renderAccount(){
+    $("acctBarL").textContent = acctTriggerLabel();
+    $("acctBarT").setAttribute("aria-expanded", String(acctOpen));
+    $("acctBarP").hidden = !acctOpen;
+    if (acctOpen) $("acctBarL2").innerHTML = acctListHtml();
+    if (needsAccount()) $("acctStepL").innerHTML = acctListHtml();
   }
 
   function renderTable(){
-    if (dupesApply()) return renderDupes();
-    $("dupeGate").hidden = true;
+    /* The pivot, enforced. Nothing is listed, counted or offered for resolution until an account
+       is chosen, because the completeness question is asked of one account. The choosing is a step
+       of its own -- see `renderPicker` -- rather than a sentence inside an empty table. */
+    var picking = needsAccount();
+    document.querySelector(".page").dataset.pick = picking ? "on" : "off";
+    $("picker").hidden = !picking;
+    if (picking){
+      $("thead").innerHTML = "";
+      $("tbody").innerHTML = "";
+      $("pinfo").textContent = "";
+      $("pnav").innerHTML = "";
+      $("fnote").textContent = "";
+      pageRows = [];
+      return;
+    }
     var cols = COLS[view], rows = filtered();
     var pages = Math.max(1, Math.ceil(rows.length / per));
     if (page > pages) page = pages;
@@ -1921,7 +2433,7 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     syncPanelWidth();
 
     var noun = view === "bank" ? "bank feed lines"
-             : view === "invoice" ? "invoice feeds" : "check feeds";
+             : view === "invoice" ? "vendor invoice feeds" : "check feeds";
     $("pinfo").innerHTML = rows.length
       ? "Showing <b>" + (start + 1) + "</b>&ndash;<b>" + Math.min(start + per, rows.length) +
         "</b> of <b>" + rows.length.toLocaleString() + "</b> " + noun
@@ -1938,30 +2450,25 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     nav.push('<button class="pg" type="button" data-p="' + pages + '"' + (page === pages ? " disabled" : "") + ">Last</button>");
     $("pnav").innerHTML = nav.join("");
 
-    $("fnote").textContent = rows.length === source().length
-      ? "" : "Filtered from " + source().length.toLocaleString();
+    /* The review page's wording, verbatim: the number of rows the filters leave, never a
+       sentence about the filtering. */
+    $("fnote").textContent = rows.length.toLocaleString() + (rows.length === 1 ? " result" : " results");
 
   }
 
-  /* The duplicates control, labelled from the same computation the view uses. Lives here
-     rather than in `renderTable`, which returns early once the duplicates view is on. */
-  function renderDupeControl(){
-    if (view !== "bank" && view !== "check") return;
-    var n = duplicateSets(source()).reduce(function(acc, s){ return acc + s.surplus; }, 0);
-    $("f-dupe").textContent = (showDupes ? "All feeds" : "Duplicates") + " (" + n + ")";
-  }
-
-  function renderAll(){ renderDupeControl(); renderTable(); }
+  function renderAll(){ renderAccount(); renderDateFilter(); renderTable(); }
 
   /* ---------- drawer ---------- */
   var drawerRow = null;
   function openDrawer(idx){ return openDrawerFor(filtered()[idx]); }
   function openDrawerFor(r){
     if (!r) return;
+    /* A different row is a different document, so the page it opens on is that row's own. */
+    /* The expanded state is the reader's, not the row's, so it survives moving between rows. */
     drawerRow = r;
     var up = r.upload;
 
-    var FEEDKIND = { bank:"Bank feed line", check:"Check feed", invoice:"Invoice feed" };
+    var FEEDKIND = { bank:"Bank feed line", check:"Check feed", invoice:"Vendor invoice feed" };
     $("d-kind").textContent = FEEDKIND[r.kind];
     $("d-title").innerHTML =
       (r.kind === "bank" ? esc(r.desc)
@@ -1990,23 +2497,33 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
         "<dt>Account</dt><dd><span class='t-dim'>&mdash; a bill is vendor-scoped, not account-scoped</span></dd>" +
         "<dt>Status</dt><dd>" + (r.status === "active" ? "Active" : "Excluded from lists") + "</dd>" +
         "</dl>" +
-        "<div class='note'>Recorded only when a reviewer approved it. Nothing here is calculated: every " +
-        "figure is what the invoice printed. Admin correction is a bank and check feed capability for now " +
-        "(invoice duplicates and corrections are v2), so these figures are still read-only.</div>";
+        "<div class='note'>Recorded only when a reviewer approved it. Nothing here is calculated: " +
+        "every figure is what the invoice printed. Editing a feed row is a bank and check capability " +
+        "for now, so these figures are read-only.</div>";
     } else {
+      /* One posted date rather than two readings of the same thing: it is what the bank stamped,
+         and where the bank stamped nothing the written date stands in and says so. */
       facts += '<dl class="kv">' +
         "<dt>Feed id</dt><dd class='mono'>" + r.id + "</dd>" +
         (r.kind === "bank"
           ? "<dt>Date</dt><dd class='mono'>" + esc(r.date) + "</dd>"
-          : "<dt>Feed date</dt><dd class='mono'>" + esc(r.date) + " <span class='t-dim'>(" + esc(r.dateSrc) + ")</span></dd>" +
-            "<dt>Written on face</dt><dd class='mono'>" + esc(r.written) + "</dd>" +
-            "<dt>Bank footer</dt><dd class='mono'>" + (r.posted ? esc(r.posted) : "&mdash; none printed") + "</dd>") +
+          : "<dt>Posted date</dt><dd class='mono'>" + esc(r.date) +
+              (r.posted ? "" : " <span class='t-dim'>&mdash; none printed, written date used</span>") + "</dd>" +
+            "<dt>Written date</dt><dd class='mono'>" + esc(r.written) + "</dd>" +
+            "<dt>Payee</dt><dd>" + esc(r.payee) + "</dd>" +
+            (r.memo ? "<dt>Memo</dt><dd>" + esc(r.memo) + "</dd>" : "") +
+            (r.glHint ? "<dt>GL hint</dt><dd>" + esc(r.glHint) + "</dd>" : "")) +
         "<dt>Amount</dt><dd class='mono'>" + money(r.amount) + "</dd>" +
         "<dt>Account</dt><dd>" + acctCell(r.account) + "</dd>" +
         "<dt>Status</dt><dd>" + (r.status === "active" ? "Active" : "Excluded from lists") +
           (r.awaitingRebuild ? ' <span class="pill pill-rebuild"><i></i>awaiting rebuild</span>' : "") + "</dd>" +
         (r.kind === "check" && !r.image ? "<dt>Check image</dt><dd>None cut</dd>" : "") +
-        "</dl>";
+        "</dl>" +
+        (r.conflict
+          ? '<div class="note">The scan and the register disagree on the ' + esc(r.conflict.field) +
+            ". The scan is the instrument, so it is in force: <b>" + esc(r.conflict.scan) +
+            "</b>. The register said <b>" + esc(r.conflict.registry) + "</b>.</div>"
+          : "");
     }
 
     var claimHtml;
@@ -2030,12 +2547,26 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
         '<span class="mono">' + esc(r.date) + "</span>.</div>";
     }
 
-    var steps = [
-      { t:"Committed to the vault", m:up.committed + " &middot; " + esc(up.uploader.name) },
-      { t: up.reviewer ? "Reviewed and approved" : "Auto-approved, no human review",
-        m: up.reviewer ? esc(up.reviewer.name) : "No reviewer recorded", dim: !up.reviewer },
-      { t:"Feeds committed", m:"Run " + up.runId + " &middot; " + up.items + " rows" }
-    ];
+    /* A row someone typed in was never committed, read or run, so the first three events would
+       all be untrue of it. It gets the one event that did happen. */
+    var byHandSrc = (r.sources || []).filter(function(sc){ return sc.type === "manual"; })[0];
+    var steps = byHandSrc
+      ? [ { t:"Entered by hand",
+            m:esc(byHandSrc.by || "") + (byHandSrc.at ? " &middot; " + byHandSrc.at : "") } ]
+      : [
+          { t:"Committed to the vault", m:up.committed + " &middot; " + esc(up.uploader.name) },
+          { t: up.reviewer ? "Reviewed and approved" : "Auto-approved, no human review",
+            m: up.reviewer ? esc(up.reviewer.name) : "No reviewer recorded", dim: !up.reviewer },
+          { t:"Feeds committed", m:"Run " + up.runId + " &middot; " + up.items + " rows" }
+        ];
+    /* The register arrives against a check that already exists, so it is an event on that row
+       rather than a second row. This is the whole of the merge, as far as a reader is concerned. */
+    (r.sources || []).forEach(function(sc){
+      if (sc.type !== "registry") return;
+      steps.push({ t:"Matched by the check register",
+        m:"Added the memo and GL hint &middot; " + esc(sc.file) +
+          (sc.locator ? " &middot; " + esc(sc.locator) : "") });
+    });
     if (r.project) steps.push({ t:"Claimed by " + esc(r.project.name), m:"Claim state: " + CLAIM_LABEL[r.claim] });
     if (r.txn) steps.push({ t:"Routed to a project transaction", m:r.txn });
     if (!r.project && !r.awaitingRebuild){
@@ -2066,74 +2597,71 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       : { t:"Awaiting rebuild",
           m:"The pipeline re-claims and re-routes this row on its next run" });
 
-    /* Every other live copy of this row. Genuine twins appear here even though the duplicates
-       view does not raise them: the view must not nag, but a person reading one row should
-       still be able to see that another reads the same. */
-    var copies = copiesOf(r);
-    var copiesHtml = "";
-    if (copies.length){
-      var sameUpload = copies.filter(function(o){ return o.upload.uid === r.upload.uid; }).length;
-      copiesHtml = '<section><div class="dsec-k">Duplicates</div>' +
-        '<dl class="kv">' + copies.map(function(o){
-          return "<dt class='mono'>" + o.id + "</dt><dd>" +
-            (o.upload.uid === r.upload.uid
-              ? "same file &middot; run " + o.upload.runId
-              : esc(o.upload.file) + " &middot; run " + o.upload.runId) +
-            (o.txn ? ' &middot; <span class="mono">' + o.txn + "</span>" : "") + "</dd>";
+    /* Every source that contributed, so a merged row still answers "where did each part of
+       this come from". Invoice feeds are single-document by construction and have the file
+       named in their own panel, so the block is bank and check only. */
+    var sourcesHtml = "";
+    if (r.kind !== "invoice" && (r.sources || []).length){
+      sourcesHtml = '<section><div class="dsec-k">Sources</div><dl class="kv">' +
+        r.sources.map(function(sc){
+          return "<dt>" + esc(SRC_LABEL[sc.type]) + "</dt><dd>" +
+            (sc.file ? '<span class="mono">' + esc(sc.file) + "</span>" : "entered by hand") +
+            (sc.locator ? ' <span class="t-dim">&middot; ' + esc(sc.locator) + "</span>" : "") +
+            '<div class="t-dim" style="font-size:11.5px">' + (sc.at || "") +
+            (sc.run ? " &middot; run " + sc.run : "") + (sc.by ? " &middot; " + esc(sc.by) : "") +
+            "</div></dd>";
         }).join("") + "</dl>" +
-        '<div class="note">' + (sameUpload === copies.length
-          ? "Every copy came from this same file, so the statement reported the transaction more " +
-            "than once and it genuinely happened more than once. Not raised as a duplicate."
-          : "A copy arrived in a different upload, so this set carries more rows than any single " +
-            "statement accounts for. Resolve it from <b>Duplicates</b>.") + "</div></section>";
+        (r.sources.length > 1
+          ? '<div class="note">Both arrived for the same check, so they are one row rather than ' +
+            "two. The scan is the instrument, so it wins on amount, payee and written date; the " +
+            "register fills the memo, the GL hint and anything the scan could not see.</div>"
+          : "") + "</section>";
     }
+
+    /* Whatever the reader captured beyond the named fields. Shown as it is stored, because the
+       shape differs by source and nothing downstream may assume one. */
+    var metaHtml = r.meta
+      ? '<section><div class="dsec-k">Extra metadata</div><pre class="json">' +
+        esc(JSON.stringify(r.meta, null, 2)) + "</pre></section>"
+      : "";
 
     $("d-acts").innerHTML = r.kind === "invoice" ? "" : actionBar(r);
 
     var formHtml = editBlock(r);
     $("d-body").innerHTML =
-      filePreview(r) +
-      (formHtml ? '<section><div class="dsec-k">Correcting this row</div>' + formHtml + "</section>" : "") +
+      (formHtml ? '<section class="span"><div class="dsec-k">Edit this row</div>' + formHtml + "</section>" : "") +
       '<section><div class="dsec-k">' + "The feed as reported" + "</div>" + facts + "</section>" +
-      copiesHtml +
+      sourcesHtml +
       '<section><div class="dsec-k">People</div><dl class="kv">' +
         "<dt>Uploaded by</dt><dd>" + whoCell(up.uploader, "System") + "</dd>" +
         "<dt>Reviewed by</dt><dd>" + whoCell(up.reviewer, "Auto-approved") + "</dd>" +
       "</dl></section>" +
       '<section><div class="dsec-k">' + "Project" + "</div>" + claimHtml + "</section>" +
-      '<section><div class="dsec-k">Provenance</div><ul class="tl">' +
+      metaHtml +
+      '<section><div class="dsec-k">Activity</div><ul class="tl">' +
         steps.map(function(s){
           return '<li class="' + (s.dim ? "dim" : "") + '"><div><div class="tl-t">' + s.t +
             '</div><div class="tl-m">' + s.m + "</div></div></li>";
         }).join("") +
       "</ul></section>" +
-      (isAdmin ? "" : '<div class="note">Correcting or excluding a feed row is limited to admins. ' +
-        "Its values are what the statement reported, and changing them discards the project " +
-        "transaction built on them.</div>") +
-      ('<div class="note">Excluding a row changes nothing but whether lists count it, and ' +
-        "<b>Show excluded</b> brings it back. Its values are separately correctable by an admin, " +
-        "recorded as its own event rather than as a silent rewrite, so what the statement " +
-        "originally said stays answerable. Because values can change, duplicate sets are " +
-        "computed when the view is opened rather than stored.</div>");
+      "";
 
     $("drawer").classList.add("open");
     $("drawer").setAttribute("aria-hidden", "false");
     $("scrim").classList.add("open");
+    /* After the panel is on screen, so the pane can measure itself to scroll to the page. */
+    renderPane();
     $("closeBtn").focus();
   }
   function closeDrawer(){
     editing = null; editForm = null; drawerRow = null; viewingFile = null;
+    hideLoupe();
     $("drawer").classList.remove("open");
     $("drawer").setAttribute("aria-hidden", "true");
     $("scrim").classList.remove("open");
   }
 
   /* ---------- wiring ---------- */
-  $("f-account").innerHTML = '<option value="">All accounts</option>' +
-    ACCOUNTS.map(function(a){ return '<option value="' + a.id + '">' + a.label + " ••" + a.mask + "</option>"; }).join("");
-  $("f-project").innerHTML = '<option value="">All projects</option>' +
-    PROJECTS.map(function(p){ return '<option value="' + p.id + '">' + p.name + "</option>"; }).join("");
-
   $("c-bank").textContent = bank.length;
   $("c-check").textContent = check.length;
   $("c-invoice").textContent = invoice.length;
@@ -2145,27 +2673,70 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       });
       view = t.dataset.view; page = 1; open = Object.create(null);
       $("panel").setAttribute("aria-labelledby", t.id);
-      if (view === "invoice") { $("f-claim").value = ""; }
-      $("f-claim").disabled = (view === "invoice");
-      /* No capital account on an invoice feed -- disable rather than mislead. */
-      if (view === "invoice") { $("f-account").value = ""; $("f-project").value = ""; }
-      $("f-account").disabled = (view === "invoice");
-      /* Not claimed, so neither control can mean anything here. */
-      $("f-project").disabled = (view === "invoice");
+      /* No capital account on an invoice feed, so the control is not shown there at all
+         (`.not-inv`) rather than shown and disabled. */
+      acctOpen = false; acctQuery = ""; acctHi = 0;
       document.querySelector(".page").dataset.view = view;
+      /* Each feed filters on its own date over its own span, so the value does not follow you
+         across tabs -- a July that means invoice dates is not the July that meant statement lines. */
+      dateVal = { from:"", to:"" }; dateOpen = false; dateCustom = false; draft = { from:"", to:"" };
       $("q").placeholder = view === "invoice" ? "Vendor or invoice number"
         : "Search description, payee, check number, file\u2026";
       $("refusal").hidden = true;
       arrived = "";
-      /* Invoice duplicates key on vendor plus invoice number, not date plus amount (v2), and
-         an upload is a file rather than a feed row, so neither tab can answer this. */
-      $("f-dupe").hidden = (view !== "bank" && view !== "check");
       renderAll();
     });
   });
 
-  ["q","f-account","f-project","f-claim"].forEach(function(id){
-    $(id).addEventListener("input", function(){ page = 1; renderAll(); });
+  $("q").addEventListener("input", function(){ page = 1; renderAll(); });
+
+  /* The date filter. The menu is rebuilt on every change, so its items are handled by delegation. */
+  $("drTrigger").addEventListener("click", function(){
+    dateOpen = !dateOpen;
+    if (!dateOpen) dateCustom = false;
+    renderDateFilter();
+  });
+  $("drClear").addEventListener("click", function(){
+    dateVal = { from:"", to:"" };
+    page = 1; renderAll();
+  });
+  $("drMenu").addEventListener("click", function(e){
+    var it = e.target.closest("[data-dr]");
+    if (!it) return;
+    var what = it.dataset.dr;
+    if (what === "custom"){
+      dateCustom = !dateCustom;
+      draft = dateVal.from || dateVal.to ? { from:dateVal.from, to:dateVal.to } : { from:"", to:"" };
+      renderDateFilter();
+      return;
+    }
+    if (what === "apply"){
+      /* Either bound may be left empty, and that is what lets one pair of inputs say "before",
+         "after" and "on" with no operator control beside them. */
+      dateVal = { from:draft.from, to:draft.to };
+    } else if (what === "all"){
+      dateVal = { from:"", to:"" };
+    } else {
+      var parts = what.slice(2).split("|");
+      dateVal = { from:parts[0], to:parts[1] };
+    }
+    dateOpen = false; dateCustom = false;
+    page = 1; renderAll();
+  });
+  $("drMenu").addEventListener("input", function(e){
+    var f = e.target.closest("#dr-f"), t = e.target.closest("#dr-t");
+    if (f) draft.from = f.value;
+    if (t) draft.to = t.value;
+    if (f || t){
+      var apply = $("drMenu").querySelector('[data-dr="apply"]');
+      if (apply) apply.disabled = !(draft.from || draft.to);
+    }
+  });
+  document.addEventListener("mousedown", function(e){
+    if (!dateOpen) return;
+    if (e.target.closest("#dateFilter")) return;
+    dateOpen = false; dateCustom = false;
+    renderDateFilter();
   });
   $("selclear").addEventListener("click", function(){ sel = { whole:{}, partial:{} }; renderAll(); });
   $("selexport").addEventListener("click", doExport);
@@ -2174,33 +2745,95 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
   window.addEventListener("resize", syncPanelWidth);
   window.addEventListener("load", syncPanelWidth);
   $("refusal-x").addEventListener("click", function(){ $("refusal").hidden = true; });
-  $("f-dupe").addEventListener("click", function(){
-    showDupes = !showDupes;
-    this.setAttribute("aria-pressed", String(showDupes));
-    page = 1; renderAll();
-  });
-  /* Choosing which copy survives, and resolving. Delegated, because the set bodies are
-     re-rendered on every change. */
-  $("tbody").addEventListener("change", function(e){
-    var radio = e.target.closest('input[type="radio"][data-set]');
-    if (!radio) return;
-    var s = dupeSets[Number(radio.dataset.set)];
-    if (!s) return;
-    keep[s.key] = radio.dataset.row;
-    renderAll();
-  });
+  /* A source chip is the row's way back to what it came from: a PDF opens in the drawer's own
+     viewer, a CSV downloads, and a hand-entered row has nothing to open and says so. */
+  var toastT = null;
+  function toast(msg){
+    var el = $("toast");
+    el.textContent = msg; el.hidden = false;
+    if (toastT) clearTimeout(toastT);
+    toastT = setTimeout(function(){ el.hidden = true; }, 2800);
+  }
   $("tbody").addEventListener("click", function(e){
-    var btn = e.target.closest("[data-resolve]");
-    if (!btn) return;
+    var chip = e.target.closest("[data-src]");
+    if (!chip) return;
     e.stopPropagation();
-    var s = dupeSets[Number(btn.dataset.resolve)];
-    if (!s) return;
-    var kept = keep[s.key] || s.rows[0].id;
-    /* The resolution is a status flip, never a delete: the row stays in the register and
-       `Show excluded` brings it back. Nothing about its values is touched. */
-    s.rows.forEach(function(r){ if (r.id !== kept) r.status = "inactive"; });
-    renderRail(); renderAll();
+    var parts = chip.dataset.src.split("|");
+    var row = (view === "bank" ? bank : check).filter(function(r){ return r.id === parts[0]; })[0];
+    if (!row) return;
+    var sc = row.sources[Number(parts[1])];
+    if (!sc) return;
+    if (sc.fmt === "csv"){ toast("Downloading " + sc.file); return; }
+    if (sc.type === "manual"){
+      toast("Entered by hand" + (sc.by ? " by " + sc.by : "") + " \u2014 no document to open");
+      return;
+    }
+    /* Each chip opens its own artifact: the cheque cut from its sheet, the pack page it came
+       from, or the register -- which is a document of its own when it arrived as one. */
+    viewingFile = row.id + (sc.type === "registry" ? "#reg"
+      : (sc.type === "image" && row.image ? "#crop" : "#doc"));
+    openDrawerFor(row);
   });
+
+  /* ---------- the account combobox ----------
+     Both shapes share one state and one list, so the step and the bar behave identically and a
+     choice made in either is the same choice. */
+  function chooseAccount(id){
+    acctValue = id;
+    acctOpen = false; acctQuery = ""; acctHi = 0;
+    var q = $("acctBarQ"); if (q) q.value = "";
+    var sq = $("acctStepQ"); if (sq) sq.value = "";
+    page = 1;
+    renderAll();
+  }
+  function acctKeys(e, inputId){
+    var opts = acctOptions();
+    if (e.key === "ArrowDown" || e.key === "ArrowUp"){
+      e.preventDefault();
+      if (!opts.length) return;
+      acctHi = (acctHi + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length;
+      renderAccount();
+      return;
+    }
+    if (e.key === "Enter"){
+      e.preventDefault();
+      if (opts[acctHi]) chooseAccount(opts[acctHi].id);
+      return;
+    }
+    if (e.key === "Escape" && acctOpen){
+      e.stopPropagation();
+      acctOpen = false; renderAccount(); $("acctBarT").focus();
+    }
+  }
+  function acctTyped(value){
+    acctQuery = value; acctHi = 0;
+    renderAccount();
+  }
+
+  $("acctBarT").addEventListener("click", function(){
+    acctOpen = !acctOpen;
+    acctQuery = ""; acctHi = 0;
+    var q = $("acctBarQ"); if (q) q.value = "";
+    renderAccount();
+    if (acctOpen) $("acctBarQ").focus();
+  });
+  $("acctBarQ").addEventListener("input", function(){ acctTyped(this.value); });
+  $("acctStepQ").addEventListener("input", function(){ acctTyped(this.value); });
+  $("acctBarQ").addEventListener("keydown", acctKeys);
+  $("acctStepQ").addEventListener("keydown", acctKeys);
+  ["acctBarL2", "acctStepL"].forEach(function(id){
+    $(id).addEventListener("click", function(e){
+      var o = e.target.closest("[data-acct]");
+      if (o) chooseAccount(o.dataset.acct);
+    });
+  });
+  document.addEventListener("mousedown", function(e){
+    if (!acctOpen || e.target.closest("#acctBar")) return;
+    acctOpen = false;
+    renderAccount();
+  });
+
+
   $("per").addEventListener("change", function(){ per = Number(this.value); page = 1; renderAll(); });
   $("pnav").addEventListener("click", function(e){
     var b = e.target.closest(".pg");
@@ -2234,8 +2867,8 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     if (e.target.closest("input.chk")) return;
     /* A click inside an open panel must not collapse it. */
     if (e.target.closest("tr.exp-row")) return;
-    /* Nor may a click on a duplicate set's own controls open the drawer behind them. */
-    if (e.target.closest("input, button")) return;
+    /* A control, or a link out of the page, is itself -- never a way into the row's panel. */
+    if (e.target.closest("input, button, a")) return;
     activate(e.target.closest("tr[data-i]"));
   });
   $("tbody").addEventListener("keydown", function(e){
@@ -2245,16 +2878,6 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     var tr = e.target.closest("tr[data-i]");
     if (tr){ e.preventDefault(); activate(tr); }
   });
-  $("roleBtn").addEventListener("click", function(){
-    isAdmin = !isAdmin;
-    this.setAttribute("aria-pressed", String(isAdmin));
-    this.textContent = isAdmin ? "Admin" : "Bookkeeper";
-    /* Dropping out of admin mid-edit must not leave the form standing. */
-    if (!isAdmin){ editing = null; editForm = null; }
-    renderAll();
-    if (drawerRow) openDrawerFor(drawerRow);
-  });
-
   $("drawer").addEventListener("click", function(e){
     var open = e.target.closest("[data-edit]");
     if (open){
@@ -2273,8 +2896,19 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     }
     var vf = e.target.closest("[data-viewfile]");
     if (vf){
-      viewingFile = viewingFile === vf.dataset.viewfile ? null : vf.dataset.viewfile;
-      openDrawerFor(drawerRow);
+      viewingFile = vf.dataset.viewfile;
+      renderPane();
+      return;
+    }
+    if (e.target.closest("[data-toown]")){ toOwnPage(true); return; }
+    /* Expanded, the file takes the whole panel: a page read at half width is the case this was
+       built for, and a page read at full width is the case it was built for when half is not
+       enough. The figures are one click away, not gone. */
+    var wd = e.target.closest("[data-wide]");
+    if (wd){
+      paneWide = !paneWide;
+      document.querySelector(".dsplit").classList.toggle("wide", paneWide);
+      renderPane();
       return;
     }
     if (e.target.closest("[data-edcancel]")){
@@ -2293,7 +2927,7 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
         reason: editForm.reason.trim()
       });
       editing = null; editForm = null;
-      renderRail(); renderAll(); openDrawerFor(row);
+      renderAll(); openDrawerFor(row);
     }
   });
   /* Typed values are held in `editForm` and the block is rebuilt, so the caret is restored by
@@ -2308,18 +2942,17 @@ tr.dup-drop > td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     if (again){ again.focus(); try { again.setSelectionRange(pos, pos); } catch (err) {} }
   });
 
+  $("drawer").addEventListener("mousemove", moveLoupe);
+  $("drawer").addEventListener("mouseleave", hideLoupe);
   $("closeBtn").addEventListener("click", closeDrawer);
   $("scrim").addEventListener("click", closeDrawer);
-  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeDrawer(); });
-
-  $("themeBtn").addEventListener("click", function(){
-    var root = document.documentElement;
-    var dark = root.getAttribute("data-theme") === "dark" ||
-      (!root.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    root.setAttribute("data-theme", dark ? "light" : "dark");
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    /* The innermost thing closes first: an open menu, then the panel behind it. */
+    if (dateOpen){ dateOpen = false; dateCustom = false; renderDateFilter(); $("drTrigger").focus(); return; }
+    closeDrawer();
   });
 
-  renderRail();
   renderAll();
 
   /* ?feed=<id> opens the register on one invoice -- expanded, scrolled to and outlined.
